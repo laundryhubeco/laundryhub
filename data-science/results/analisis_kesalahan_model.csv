@@ -1,0 +1,4 @@
+model,jumlah_prediksi,rata_rata_aktual,rata_rata_prediksi,rata_rata_error,rata_rata_absolute_error,error_maksimum
+Random_Forest,120,16.483,15.725,0.758,3.992,14
+Ridge,120,16.483,15.733,0.75,3.8,15
+Weighted_Ridge,120,16.483,16.875,-0.392,3.742,13

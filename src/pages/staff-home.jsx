@@ -20,6 +20,8 @@ import {
   StatusBadge,
 } from '@/components/ui'
 
+import { ForecastCard } from '@/components/forecast-card'
+
 export function StaffHome() {
   const { profile } = useAuth()
   const ordersQuery = useQuery({
@@ -41,6 +43,10 @@ export function StaffHome() {
           </ButtonLink>
         }
       />
+
+      <div className="mb-6">
+        <ForecastCard compact />
+      </div>
 
       {ordersQuery.isLoading ? (
         <LoadingState label="Memuat ringkasan dan pesanan terbaru..." cards={4} />

@@ -1,0 +1,2 @@
+model,alpha,jumlah_data_training,jumlah_fitur,training_start_date,training_end_date,MAE_training,RMSE_training,R2_training,model_file
+Ridge Regression,10,344,14,2025-12-15,2026-11-23,3.3562433245491965,4.306503162814894,0.3878704464570183,order_forecasting_final.joblib

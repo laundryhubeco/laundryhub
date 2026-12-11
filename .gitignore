@@ -49,3 +49,5 @@ data-science/**/*.pyc
 data-science/.env
 
 users.csv
+.vercel
+.env*

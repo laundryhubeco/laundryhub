@@ -1,0 +1,3 @@
+model,alpha,MAE_training,RMSE_training,R2_training,model_file
+Ridge Regression,10,3.3562433245491965,4.306503162814894,0.3878704464570183,order_forecasting_ridge.joblib
+Weighted Ridge Regression,10,3.4486491146556455,4.377458951312072,0.3675328532058084,order_forecasting_weighted_ridge.joblib

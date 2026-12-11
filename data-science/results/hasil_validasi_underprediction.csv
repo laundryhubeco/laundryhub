@@ -1,0 +1,3 @@
+Model,MAE,RMSE,R2,Rata_Rata_Bias
+Random_Forest,4.003,5.116,-0.083,1.878
+Ridge_Regression,3.739,4.798,0.048,0.574

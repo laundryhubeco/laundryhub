@@ -1,0 +1,6 @@
+Model,MAE,RMSE,Bias,Underprediction,Overprediction,Prediksi_Tepat
+Random_Forest_raw,4.603,5.83,2.594,49,22,0
+Random_Forest_corrected,3.995,5.27,0.716,43,28,0
+Ridge_Regression_raw,3.929,5.084,2.031,49,22,0
+Ridge_Regression_corrected,3.733,4.883,1.457,47,24,0
+Seasonal_Naive,5.634,7.279,0.338,36,30,5

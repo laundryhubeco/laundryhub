@@ -1,0 +1,4 @@
+model,jumlah_prediksi,MAE,RMSE,MAPE_nonzero_pct,Bias,underprediction_pct,overprediction_pct,prediksi_tepat_pct,rata_rata_aktual,rata_rata_prediksi,error_maksimum
+Random_Forest,120.0,3.992,5.243,27.842,0.758,50.833,41.667,7.5,16.483,15.725,14.0
+Ridge,120.0,3.8,4.95,26.452,0.75,54.167,40.833,5.0,16.483,15.733,15.0
+Weighted_Ridge,120.0,3.742,4.845,27.588,-0.392,40.0,50.0,10.0,16.483,16.875,13.0

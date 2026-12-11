@@ -1,0 +1,8 @@
+Eksperimen,Model,MAE,RMSE,Keterangan
+Baseline Random Forest,Random Forest,4.87,6.18,Model awal
+Tuning Random Forest,Random Forest Tuning,4.83,6.05,Hyperparameter tuning
+Model Alternatif,Gradient Boosting,5.704,6.921,Perbandingan model alternatif
+Feature Engineering,Random Forest,4.812,6.067,Penambahan lag dan rolling features
+Bias Correction,Ridge Regression,3.81,4.947,Evaluasi dengan OOF bias correction; angka ini adalah model tanpa koreksi
+Walk Forward Backtesting,Ridge Regression,3.739,4.955,Prediksi satu hari ke depan secara berurutan
+Weighted Ridge,Weighted Ridge,3.742,4.845,"Validasi multi-fold, 120 prediksi"

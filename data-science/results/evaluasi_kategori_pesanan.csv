@@ -1,0 +1,11 @@
+Kategori,Model,Jumlah_Hari,MAE,RMSE
+Pesanan Normal,Random_Forest_raw,46,3.039,3.761
+Pesanan Normal,Random_Forest_corrected,46,3.03,4.231
+Pesanan Normal,Ridge_Regression_raw,46,2.445,3.168
+Pesanan Normal,Ridge_Regression_corrected,46,2.455,3.304
+Pesanan Normal,Seasonal_Naive,46,5.217,7.05
+Pesanan Tinggi,Random_Forest_raw,25,7.481,8.396
+Pesanan Tinggi,Random_Forest_corrected,25,5.772,6.777
+Pesanan Tinggi,Ridge_Regression_raw,25,6.659,7.412
+Pesanan Tinggi,Ridge_Regression_corrected,25,6.085,6.9
+Pesanan Tinggi,Seasonal_Naive,25,6.4,7.684

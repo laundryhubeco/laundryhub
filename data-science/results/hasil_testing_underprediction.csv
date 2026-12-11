@@ -1,0 +1,6 @@
+Model,Metode,MAE,RMSE,R2
+Ridge_Regression,Bias_Correction,3.733,4.883,0.011
+Ridge_Regression,Tanpa_Koreksi,3.929,5.084,-0.073
+Random_Forest,Bias_Correction,3.995,5.27,-0.152
+Random_Forest,Tanpa_Koreksi,4.603,5.83,-0.41
+Seasonal_Naive,Lag_7,5.634,7.279,-1.199

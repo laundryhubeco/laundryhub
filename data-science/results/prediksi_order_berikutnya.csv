@@ -1,0 +1,2 @@
+prediction_date,predicted_orders,prediction_raw,model_name,model_version,generated_at
+2026-11-24,17,17.06796666266655,Ridge Regression,1.0,2026-12-11 01:13:31.876495

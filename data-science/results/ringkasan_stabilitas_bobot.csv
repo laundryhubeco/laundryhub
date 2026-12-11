@@ -1,0 +1,5 @@
+Bobot,rata_rata_MAE,variasi_MAE,rata_rata_RMSE,rata_rata_Bias,rata_rata_Underprediction
+1.0,3.725,0.129,4.901,-0.942,55.0
+1.5,3.767,0.183,4.884,-0.3,47.5
+2.0,3.783,0.232,4.863,0.283,41.667
+3.0,3.908,0.419,4.979,1.142,34.167

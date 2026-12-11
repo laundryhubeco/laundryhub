@@ -1,0 +1,3 @@
+Model,Korelasi_Residual_Lag1_Rata_Rata,Jumlah_Fold_Dianalisis
+Ridge_Baseline,-0.10110431938232356,3
+Weighted_Ridge_Nested,-0.10868138868615702,3

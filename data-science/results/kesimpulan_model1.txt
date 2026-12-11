@@ -1,0 +1,55 @@
+
+KESIMPULAN EVALUASI MODEL 1 - LAUNDRYHUB
+
+METODE
+Nested walk-forward validation.
+Jumlah outer fold: 3
+Jumlah prediksi per model: 90
+
+PERIODE EVALUASI
+2026-08-26 sampai 2026-11-23
+
+HASIL KESELURUHAN
+
+Ridge Baseline:
+MAE  : 3.744
+RMSE : 4.891
+MAPE : 26.164%
+Bias : -0.678
+
+Weighted Ridge Nested:
+MAE  : 3.700
+RMSE : 4.852
+MAPE : 27.327%
+Bias : 0.367
+
+PERBANDINGAN KATEGORI
+
+Pesanan normal:
+Ridge MAE: 2.873
+Weighted Ridge MAE: 3.238
+
+Pesanan tinggi:
+Ridge MAE: 5.778
+Weighted Ridge MAE: 4.778
+
+KESTABILAN ANTAR FOLD
+
+Standar deviasi MAE Ridge: 0.184
+Standar deviasi MAE Weighted Ridge: 0.233
+
+REKOMENDASI SEMENTARA
+
+Ridge_Baseline sebagai baseline utama; Weighted_Ridge_Nested sebagai alternatif untuk skenario permintaan tinggi.
+
+CATATAN
+Keunggulan keseluruhan Weighted Ridge relatif kecil.
+Uji Wilcoxon sebelumnya tidak menunjukkan perbedaan
+signifikan secara statistik (p-value 0.769475).
+
+Evaluasi ini menggunakan data historis dan prediksi
+outer test. Data sintetis dan transaksi web tidak
+digunakan sebagai data evaluasi historis.
+
+Hasil ini merupakan evaluasi model, bukan jaminan
+performa pada data operasional masa depan.

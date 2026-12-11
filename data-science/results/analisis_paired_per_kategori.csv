@@ -1,0 +1,3 @@
+Kategori,Jumlah_Tanggal,MAE_Ridge,MAE_Weighted,Selisih_MAE,Weighted_Lebih_Baik,Ridge_Lebih_Baik,Sama
+Pesanan Normal,63,2.873015873015873,3.238095238095238,0.3650793650793651,17,33,13
+Pesanan Tinggi,27,5.777777777777778,4.777777777777778,-1.0,21,0,6

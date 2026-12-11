@@ -1,0 +1,4 @@
+Model,Jumlah_Prediksi,MAE,RMSE,MAPE_nonzero_pct,Bias
+Weighted_Ridge,120,3.742,4.845,27.588,0.392
+Ridge,120,3.8,4.95,26.452,-0.75
+Random_Forest,120,3.992,5.243,27.842,-0.758

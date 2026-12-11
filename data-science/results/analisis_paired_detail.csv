@@ -1,0 +1,91 @@
+outer_fold,date,actual_orders_ridge,predicted_orders_ridge,abs_error_ridge,category_ridge,actual_orders_weighted,predicted_orders_weighted,abs_error_weighted,category_weighted,weight_high,_merge,actual_orders,ridge_abs_error,weighted_abs_error,selisih_abs_error,hasil_perbandingan
+1,2026-08-26,11,14,3,Pesanan Normal,11,15,4,Pesanan Normal,2.0,both,11,3,4,1,Ridge lebih baik
+1,2026-08-27,16,14,2,Pesanan Normal,16,15,1,Pesanan Normal,2.0,both,16,2,1,-1,Weighted Ridge lebih baik
+1,2026-08-28,19,13,6,Pesanan Normal,19,15,4,Pesanan Normal,2.0,both,19,6,4,-2,Weighted Ridge lebih baik
+1,2026-08-29,9,17,8,Pesanan Normal,9,19,10,Pesanan Normal,2.0,both,9,8,10,2,Ridge lebih baik
+1,2026-08-30,22,16,6,Pesanan Tinggi,22,18,4,Pesanan Tinggi,2.0,both,22,6,4,-2,Weighted Ridge lebih baik
+1,2026-08-31,9,15,6,Pesanan Normal,9,17,8,Pesanan Normal,2.0,both,9,6,8,2,Ridge lebih baik
+1,2026-09-01,6,16,10,Pesanan Normal,6,16,10,Pesanan Normal,2.0,both,6,10,10,0,Sama
+1,2026-09-02,12,16,4,Pesanan Normal,12,16,4,Pesanan Normal,2.0,both,12,4,4,0,Sama
+1,2026-09-03,14,15,1,Pesanan Normal,14,16,2,Pesanan Normal,2.0,both,14,1,2,1,Ridge lebih baik
+1,2026-09-04,16,15,1,Pesanan Normal,16,16,0,Pesanan Normal,2.0,both,16,1,0,-1,Weighted Ridge lebih baik
+1,2026-09-05,18,17,1,Pesanan Normal,18,19,1,Pesanan Normal,2.0,both,18,1,1,0,Sama
+1,2026-09-06,15,17,2,Pesanan Normal,15,18,3,Pesanan Normal,2.0,both,15,2,3,1,Ridge lebih baik
+1,2026-09-07,24,15,9,Pesanan Tinggi,24,16,8,Pesanan Tinggi,2.0,both,24,9,8,-1,Weighted Ridge lebih baik
+1,2026-09-08,9,14,5,Pesanan Normal,9,15,6,Pesanan Normal,2.0,both,9,5,6,1,Ridge lebih baik
+1,2026-09-09,12,14,2,Pesanan Normal,12,15,3,Pesanan Normal,2.0,both,12,2,3,1,Ridge lebih baik
+1,2026-09-10,17,14,3,Pesanan Normal,17,15,2,Pesanan Normal,2.0,both,17,3,2,-1,Weighted Ridge lebih baik
+1,2026-09-11,15,14,1,Pesanan Normal,15,15,0,Pesanan Normal,2.0,both,15,1,0,-1,Weighted Ridge lebih baik
+1,2026-09-12,17,16,1,Pesanan Normal,17,18,1,Pesanan Normal,2.0,both,17,1,1,0,Sama
+1,2026-09-13,12,17,5,Pesanan Normal,12,19,7,Pesanan Normal,2.0,both,12,5,7,2,Ridge lebih baik
+1,2026-09-14,13,15,2,Pesanan Normal,13,15,2,Pesanan Normal,2.0,both,13,2,2,0,Sama
+1,2026-09-15,13,14,1,Pesanan Normal,13,15,2,Pesanan Normal,2.0,both,13,1,2,1,Ridge lebih baik
+1,2026-09-16,12,14,2,Pesanan Normal,12,16,4,Pesanan Normal,2.0,both,12,2,4,2,Ridge lebih baik
+1,2026-09-17,16,14,2,Pesanan Normal,16,16,0,Pesanan Normal,2.0,both,16,2,0,-2,Weighted Ridge lebih baik
+1,2026-09-18,20,14,6,Pesanan Tinggi,20,16,4,Pesanan Tinggi,2.0,both,20,6,4,-2,Weighted Ridge lebih baik
+1,2026-09-19,21,17,4,Pesanan Tinggi,21,19,2,Pesanan Tinggi,2.0,both,21,4,2,-2,Weighted Ridge lebih baik
+1,2026-09-20,6,17,11,Pesanan Normal,6,18,12,Pesanan Normal,2.0,both,6,11,12,1,Ridge lebih baik
+1,2026-09-21,24,16,8,Pesanan Tinggi,24,17,7,Pesanan Tinggi,2.0,both,24,8,7,-1,Weighted Ridge lebih baik
+1,2026-09-22,11,14,3,Pesanan Normal,11,15,4,Pesanan Normal,2.0,both,11,3,4,1,Ridge lebih baik
+1,2026-09-23,12,14,2,Pesanan Normal,12,15,3,Pesanan Normal,2.0,both,12,2,3,1,Ridge lebih baik
+1,2026-09-24,16,15,1,Pesanan Normal,16,15,1,Pesanan Normal,2.0,both,16,1,1,0,Sama
+2,2026-09-25,13,14,1,Pesanan Normal,13,15,2,Pesanan Normal,2.0,both,13,1,2,1,Ridge lebih baik
+2,2026-09-26,22,17,5,Pesanan Tinggi,22,19,3,Pesanan Tinggi,2.0,both,22,5,3,-2,Weighted Ridge lebih baik
+2,2026-09-27,17,16,1,Pesanan Normal,17,17,0,Pesanan Normal,2.0,both,17,1,0,-1,Weighted Ridge lebih baik
+2,2026-09-28,18,15,3,Pesanan Normal,18,16,2,Pesanan Normal,2.0,both,18,3,2,-1,Weighted Ridge lebih baik
+2,2026-09-29,10,15,5,Pesanan Normal,10,16,6,Pesanan Normal,2.0,both,10,5,6,1,Ridge lebih baik
+2,2026-09-30,19,15,4,Pesanan Normal,19,15,4,Pesanan Normal,2.0,both,19,4,4,0,Sama
+2,2026-10-01,19,16,3,Pesanan Normal,19,17,2,Pesanan Normal,2.0,both,19,3,2,-1,Weighted Ridge lebih baik
+2,2026-10-02,17,16,1,Pesanan Normal,17,17,0,Pesanan Normal,2.0,both,17,1,0,-1,Weighted Ridge lebih baik
+2,2026-10-03,15,19,4,Pesanan Normal,15,21,6,Pesanan Normal,2.0,both,15,4,6,2,Ridge lebih baik
+2,2026-10-04,25,17,8,Pesanan Tinggi,25,18,7,Pesanan Tinggi,2.0,both,25,8,7,-1,Weighted Ridge lebih baik
+2,2026-10-05,20,17,3,Pesanan Tinggi,20,18,2,Pesanan Tinggi,2.0,both,20,3,2,-1,Weighted Ridge lebih baik
+2,2026-10-06,14,14,0,Pesanan Normal,14,15,1,Pesanan Normal,2.0,both,14,0,1,1,Ridge lebih baik
+2,2026-10-07,11,15,4,Pesanan Normal,11,15,4,Pesanan Normal,2.0,both,11,4,4,0,Sama
+2,2026-10-08,18,15,3,Pesanan Normal,18,16,2,Pesanan Normal,2.0,both,18,3,2,-1,Weighted Ridge lebih baik
+2,2026-10-09,26,14,12,Pesanan Tinggi,26,15,11,Pesanan Tinggi,2.0,both,26,12,11,-1,Weighted Ridge lebih baik
+2,2026-10-10,24,17,7,Pesanan Tinggi,24,19,5,Pesanan Tinggi,2.0,both,24,7,5,-2,Weighted Ridge lebih baik
+2,2026-10-11,14,17,3,Pesanan Normal,14,19,5,Pesanan Normal,2.0,both,14,3,5,2,Ridge lebih baik
+2,2026-10-12,18,16,2,Pesanan Normal,18,17,1,Pesanan Normal,2.0,both,18,2,1,-1,Weighted Ridge lebih baik
+2,2026-10-13,15,14,1,Pesanan Normal,15,15,0,Pesanan Normal,2.0,both,15,1,0,-1,Weighted Ridge lebih baik
+2,2026-10-14,17,15,2,Pesanan Normal,17,17,0,Pesanan Normal,2.0,both,17,2,0,-2,Weighted Ridge lebih baik
+2,2026-10-15,16,16,0,Pesanan Normal,16,17,1,Pesanan Normal,2.0,both,16,0,1,1,Ridge lebih baik
+2,2026-10-16,17,16,1,Pesanan Normal,17,16,1,Pesanan Normal,2.0,both,17,1,1,0,Sama
+2,2026-10-17,15,18,3,Pesanan Normal,15,20,5,Pesanan Normal,2.0,both,15,3,5,2,Ridge lebih baik
+2,2026-10-18,16,19,3,Pesanan Normal,16,21,5,Pesanan Normal,2.0,both,16,3,5,2,Ridge lebih baik
+2,2026-10-19,13,17,4,Pesanan Normal,13,18,5,Pesanan Normal,2.0,both,13,4,5,1,Ridge lebih baik
+2,2026-10-20,25,16,9,Pesanan Tinggi,25,17,8,Pesanan Tinggi,2.0,both,25,9,8,-1,Weighted Ridge lebih baik
+2,2026-10-21,17,15,2,Pesanan Normal,17,16,1,Pesanan Normal,2.0,both,17,2,1,-1,Weighted Ridge lebih baik
+2,2026-10-22,24,16,8,Pesanan Tinggi,24,17,7,Pesanan Tinggi,2.0,both,24,8,7,-1,Weighted Ridge lebih baik
+2,2026-10-23,16,16,0,Pesanan Normal,16,18,2,Pesanan Normal,2.0,both,16,0,2,2,Ridge lebih baik
+2,2026-10-24,29,19,10,Pesanan Tinggi,29,21,8,Pesanan Tinggi,2.0,both,29,10,8,-2,Weighted Ridge lebih baik
+3,2026-10-25,18,17,1,Pesanan Normal,18,18,0,Pesanan Normal,1.5,both,18,1,0,-1,Weighted Ridge lebih baik
+3,2026-10-26,20,16,4,Pesanan Tinggi,20,17,3,Pesanan Tinggi,1.5,both,20,4,3,-1,Weighted Ridge lebih baik
+3,2026-10-27,14,16,2,Pesanan Normal,14,17,3,Pesanan Normal,1.5,both,14,2,3,1,Ridge lebih baik
+3,2026-10-28,9,16,7,Pesanan Normal,9,17,8,Pesanan Normal,1.5,both,9,7,8,1,Ridge lebih baik
+3,2026-10-29,20,16,4,Pesanan Tinggi,20,16,4,Pesanan Tinggi,1.5,both,20,4,4,0,Sama
+3,2026-10-30,20,16,4,Pesanan Tinggi,20,16,4,Pesanan Tinggi,1.5,both,20,4,4,0,Sama
+3,2026-10-31,17,18,1,Pesanan Normal,17,19,2,Pesanan Normal,1.5,both,17,1,2,1,Ridge lebih baik
+3,2026-11-01,17,20,3,Pesanan Normal,17,21,4,Pesanan Normal,1.5,both,17,3,4,1,Ridge lebih baik
+3,2026-11-02,18,17,1,Pesanan Normal,18,18,0,Pesanan Normal,1.5,both,18,1,0,-1,Weighted Ridge lebih baik
+3,2026-11-03,21,19,2,Pesanan Tinggi,21,20,1,Pesanan Tinggi,1.5,both,21,2,1,-1,Weighted Ridge lebih baik
+3,2026-11-04,18,18,0,Pesanan Normal,18,18,0,Pesanan Normal,1.5,both,18,0,0,0,Sama
+3,2026-11-05,18,19,1,Pesanan Normal,18,20,2,Pesanan Normal,1.5,both,18,1,2,1,Ridge lebih baik
+3,2026-11-06,11,17,6,Pesanan Normal,11,17,6,Pesanan Normal,1.5,both,11,6,6,0,Sama
+3,2026-11-07,19,20,1,Pesanan Normal,19,22,3,Pesanan Normal,1.5,both,19,1,3,2,Ridge lebih baik
+3,2026-11-08,20,19,1,Pesanan Tinggi,20,20,0,Pesanan Tinggi,1.5,both,20,1,0,-1,Weighted Ridge lebih baik
+3,2026-11-09,32,17,15,Pesanan Tinggi,32,18,14,Pesanan Tinggi,1.5,both,32,15,14,-1,Weighted Ridge lebih baik
+3,2026-11-10,16,16,0,Pesanan Normal,16,16,0,Pesanan Normal,1.5,both,16,0,0,0,Sama
+3,2026-11-11,21,16,5,Pesanan Tinggi,21,16,5,Pesanan Tinggi,1.5,both,21,5,5,0,Sama
+3,2026-11-12,20,17,3,Pesanan Tinggi,20,17,3,Pesanan Tinggi,1.5,both,20,3,3,0,Sama
+3,2026-11-13,20,17,3,Pesanan Tinggi,20,17,3,Pesanan Tinggi,1.5,both,20,3,3,0,Sama
+3,2026-11-14,21,19,2,Pesanan Tinggi,21,20,1,Pesanan Tinggi,1.5,both,21,2,1,-1,Weighted Ridge lebih baik
+3,2026-11-15,21,19,2,Pesanan Tinggi,21,20,1,Pesanan Tinggi,1.5,both,21,2,1,-1,Weighted Ridge lebih baik
+3,2026-11-16,6,18,12,Pesanan Normal,6,18,12,Pesanan Normal,1.5,both,6,12,12,0,Sama
+3,2026-11-17,17,18,1,Pesanan Normal,17,19,2,Pesanan Normal,1.5,both,17,1,2,1,Ridge lebih baik
+3,2026-11-18,13,17,4,Pesanan Normal,13,18,5,Pesanan Normal,1.5,both,13,4,5,1,Ridge lebih baik
+3,2026-11-19,16,17,1,Pesanan Normal,16,18,2,Pesanan Normal,1.5,both,16,1,2,1,Ridge lebih baik
+3,2026-11-20,20,16,4,Pesanan Tinggi,20,16,4,Pesanan Tinggi,1.5,both,20,4,4,0,Sama
+3,2026-11-21,29,19,10,Pesanan Tinggi,29,20,9,Pesanan Tinggi,1.5,both,29,10,9,-1,Weighted Ridge lebih baik
+3,2026-11-22,14,19,5,Pesanan Normal,14,20,6,Pesanan Normal,1.5,both,14,5,6,1,Ridge lebih baik
+3,2026-11-23,21,19,2,Pesanan Tinggi,21,20,1,Pesanan Tinggi,1.5,both,21,2,1,-1,Weighted Ridge lebih baik

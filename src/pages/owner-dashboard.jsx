@@ -37,6 +37,8 @@ import {
   StatusBadge,
 } from '@/components/ui'
 
+import { ForecastCard } from '@/components/forecast-card'
+
 const STATUS_TONE_CLASSES = {
   received: 'bg-brand',
   washing: 'bg-status-washing',
@@ -103,6 +105,10 @@ export function OwnerDashboard() {
           </ButtonLink>
         }
       />
+
+      <div className="mb-6">
+        <ForecastCard />
+      </div>
 
       <motion.section
         aria-label="Empat metrik utama operasional"

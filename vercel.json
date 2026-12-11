@@ -1,4 +1,33 @@
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "tanstack-start"
+  "services": {
+    "frontend": {
+      "root": ".",
+      "framework": "tanstack-start",
+      "devCommand": "npm run dev -- --host 0.0.0.0 --port $PORT",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "forecasting",
+          "format": "url",
+          "env": "FORECASTING_URL"
+        }
+      ]
+    },
+    "forecasting": {
+      "root": "forecasting-api",
+      "framework": "fastapi",
+      "entrypoint": "main:app",
+      "devCommand": "python -m uvicorn main:app --host 0.0.0.0 --port $PORT"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
 }
