@@ -9,7 +9,8 @@ const serviceColumns = 'id, name, description, unit, price, is_active, created_a
 
 function normalizeService(service) {
   if (!service) return null
-  return { ...service, price: toNumber(service.price) }
+  const { is_active: isActive, ...rest } = service
+  return { ...rest, isActive, price: toNumber(service.price) }
 }
 
 /** Daftar layanan aktif — bisa dibaca semua pengguna yang login. */
