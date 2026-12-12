@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format as formatCalendarDate, isSameDay, isSameMonth, startOfMonth, startOfWeek, subMonths } from 'date-fns'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, PackageSearch, Plus, X } from 'lucide-react'
 
@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth-context'
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from '@/lib/constants'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatRupiah } from '@/lib/money'
-import { popVariants, rowVariant, stagger } from '@/lib/motion'
+import { popVariants, rowVariant, spring, stagger } from '@/lib/motion'
 import {
   Button,
   ButtonLink,
@@ -192,11 +192,6 @@ export function OrdersList() {
                   ? `${totalOrders} pesanan · Memperbarui...`
                   : `${totalOrders} pesanan`}
             </p>
-            {!ordersQuery.isLoading && totalOrders > 0 ? (
-              <p className="text-sm tabular-nums text-muted">
-                Hal. {safePage} / {totalPages}
-              </p>
-            ) : null}
           </div>
 
           {ordersQuery.isLoading ? (
@@ -244,9 +239,11 @@ export function OrdersList() {
             <Pagination
               page={safePage}
               totalPages={totalPages}
+              total={totalOrders}
+              pageSize={PAGE_SIZE}
               loading={ordersQuery.isFetching}
-              onPrevious={() => setCurrentPage((page) => Math.max(1, page - 1))}
-              onNext={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+              onPageChange={setCurrentPage}
+              scope="all-orders"
             />
           ) : null}
         </>
@@ -381,9 +378,12 @@ function OwnerOrdersSection({
             <Pagination
               page={safePage}
               totalPages={totalPages}
+              total={total}
+              pageSize={PAGE_SIZE}
               loading={query.isFetching}
-              onPrevious={() => onPageChange(Math.max(1, safePage - 1))}
-              onNext={() => onPageChange(Math.min(totalPages, safePage + 1))}
+              onPageChange={onPageChange}
+              scope={id}
+              label={title.toLowerCase()}
             />
           ) : null}
         </div>
@@ -479,14 +479,102 @@ function OrderCard({ order, showCustomer }) {
   return <Card className="p-4"><OrderMobileCard order={order} showCustomer={showCustomer} /></Card>
 }
 
-function Pagination({ page, totalPages, loading, onPrevious, onNext }) {
+function getPageItems(page, totalPages) {
+  const count = Math.min(3, totalPages)
+  const start = Math.min(Math.max(1, page - 1), totalPages - count + 1)
+  return Array.from({ length: count }, (_, index) => start + index)
+}
+
+const PAGE_CONTROL =
+  'grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-not-allowed disabled:text-muted/40 disabled:hover:bg-transparent disabled:hover:text-muted/40 lg:size-9'
+
+function Pagination({ page, totalPages, total, pageSize, loading, onPageChange, scope = 'orders', label = 'pesanan' }) {
+  const reduceMotion = useReducedMotion()
+  const items = getPageItems(page, totalPages)
+  const firstItem = (page - 1) * pageSize + 1
+  const lastItem = Math.min(page * pageSize, total)
+
+  const changePage = (nextPage) => {
+    if (nextPage !== page) onPageChange(nextPage)
+  }
+
   return (
-    <footer className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-sm tabular-nums text-muted">Halaman {page} dari {totalPages}</span>
-      <div className="flex gap-2">
-        <Button variant="secondary" loading={loading} disabled={page <= 1} onClick={onPrevious}>Sebelumnya</Button>
-        <Button variant="secondary" loading={loading} disabled={page >= totalPages} onClick={onNext}>Berikutnya</Button>
-      </div>
+    <footer className="mt-5 flex flex-col gap-3 border-t border-line pt-4 md:flex-row md:items-center md:justify-between">
+      <p aria-live="polite" className="flex items-center gap-2 text-sm text-muted">
+        {loading ? (
+          <span
+            aria-hidden="true"
+            className="size-3.5 animate-spin rounded-full border-2 border-brand/25 border-t-brand"
+          />
+        ) : null}
+        <span>
+          Menampilkan{' '}
+          <span className="font-semibold tabular-nums text-ink">
+            {firstItem}–{lastItem}
+          </span>{' '}
+          dari <span className="font-semibold tabular-nums text-ink">{total}</span> pesanan
+        </span>
+      </p>
+
+      <nav
+        aria-label={`Navigasi halaman ${label}`}
+        className="inline-flex items-center gap-0.5 self-start rounded-[10px] border border-line bg-canvas p-1 md:self-auto"
+      >
+        <button
+          type="button"
+          aria-label="Halaman sebelumnya"
+          title="Halaman sebelumnya"
+          onClick={() => changePage(page - 1)}
+          disabled={loading || page <= 1}
+          className={PAGE_CONTROL}
+        >
+          <ChevronLeft aria-hidden="true" className="size-4" />
+        </button>
+
+        <div className="hidden items-center gap-0.5 sm:flex">
+          {items.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-label={`Halaman ${item}`}
+              aria-current={item === page ? 'page' : undefined}
+              onClick={() => changePage(item)}
+              disabled={loading}
+              className={`relative grid size-11 place-items-center rounded-lg text-sm font-semibold tabular-nums transition-colors disabled:cursor-not-allowed lg:size-9 ${
+                item === page
+                  ? 'text-brand-on-container'
+                  : 'text-muted hover:bg-surface hover:text-ink'
+              }`}
+            >
+              {item === page ? (
+                <motion.span
+                  layoutId={`pagination-active-${scope}`}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-lg bg-brand-container shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]"
+                  transition={reduceMotion ? { duration: 0 } : spring}
+                />
+              ) : null}
+              <span className="relative z-10">{item}</span>
+            </button>
+          ))}
+        </div>
+
+        <span className="grid h-11 min-w-16 place-items-center px-2 text-sm font-semibold tabular-nums text-ink sm:hidden">
+          <span className="sr-only">Halaman </span>
+          {page} / {totalPages}
+        </span>
+
+        <button
+          type="button"
+          aria-label="Halaman berikutnya"
+          title="Halaman berikutnya"
+          onClick={() => changePage(page + 1)}
+          disabled={loading || page >= totalPages}
+          className={PAGE_CONTROL}
+        >
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </button>
+      </nav>
     </footer>
   )
 }
