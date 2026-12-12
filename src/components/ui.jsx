@@ -34,15 +34,17 @@ const cx = (...values) => values.filter(Boolean).join(' ')
 /* -------------------------------------------------------------------------- */
 
 const BUTTON_BASE =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-[background-color,border-color,color,transform,box-shadow] duration-150 active:translate-y-px disabled:cursor-not-allowed'
+  'inline-flex min-h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-4 text-sm font-semibold tracking-[-0.01em] transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out hover:-translate-y-px active:translate-y-0 disabled:translate-y-0 disabled:cursor-not-allowed'
 
 const BUTTON_VARIANTS = {
   primary:
-    'bg-brand text-white shadow-card hover:bg-brand-dark active:bg-brand-dark active:shadow-none disabled:bg-brand-container disabled:text-brand-on-container',
+    'border border-brand-dark/25 bg-brand text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_2px_rgba(15,23,42,0.18)] hover:bg-brand-dark hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_4px_12px_rgba(37,99,235,0.3)] active:bg-brand-dark active:shadow-[inset_0_1px_2px_rgba(15,23,42,0.3)] disabled:border-brand-container disabled:bg-brand-container disabled:text-brand-on-container disabled:shadow-none',
   secondary:
-    'border border-control bg-surface text-ink hover:border-brand hover:bg-canvas active:bg-line disabled:border-line disabled:text-muted',
-  ghost: 'text-brand hover:bg-brand-container hover:text-brand-on-container active:bg-brand-container active:text-brand-on-container disabled:text-muted',
-  danger: 'bg-danger text-white hover:brightness-95 active:brightness-90 disabled:bg-danger-container disabled:text-danger-on-container',
+    'border border-control bg-surface text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-brand hover:bg-brand-container/35 hover:text-brand-on-container hover:shadow-[0_2px_8px_rgba(37,99,235,0.12)] active:border-brand active:bg-brand-container/60 disabled:border-line disabled:bg-surface-subtle disabled:text-muted disabled:shadow-none',
+  ghost:
+    'text-brand hover:bg-brand-container/70 hover:text-brand-on-container active:bg-brand-container disabled:text-muted',
+  danger:
+    'border border-danger-dark/25 bg-danger text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(15,23,42,0.18)] hover:bg-danger-dark hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_4px_12px_rgba(220,38,38,0.28)] active:bg-danger-dark active:shadow-[inset_0_1px_2px_rgba(15,23,42,0.3)] disabled:border-danger-container disabled:bg-danger-container disabled:text-danger-on-container disabled:shadow-none',
 }
 
 export function Button({
@@ -69,9 +71,9 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <Loader2 aria-hidden="true" className="size-5 animate-spin" />
+        <Loader2 aria-hidden="true" className="size-[18px] animate-spin" />
       ) : Icon ? (
-        <Icon aria-hidden="true" className="size-5 shrink-0" />
+        <Icon aria-hidden="true" className="size-[18px] shrink-0" />
       ) : null}
       {children}
     </button>
@@ -98,7 +100,7 @@ export function ButtonLink({
       )}
       {...props}
     >
-      {Icon ? <Icon aria-hidden="true" className="size-5 shrink-0" /> : null}
+      {Icon ? <Icon aria-hidden="true" className="size-[18px] shrink-0" /> : null}
       {children}
     </Link>
   )
@@ -111,7 +113,7 @@ export function IconButton({ label, icon: Icon, className, ...props }) {
       aria-label={label}
       title={label}
       className={cx(
-        'grid size-11 shrink-0 place-items-center rounded-lg border border-control bg-surface text-ink transition-colors hover:border-brand hover:bg-canvas hover:text-brand active:bg-line disabled:opacity-50',
+        'grid size-11 shrink-0 place-items-center rounded-[10px] border border-control bg-surface text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background-color,border-color,color,box-shadow] duration-150 ease-out hover:border-brand hover:bg-brand-container/35 hover:text-brand hover:shadow-[0_2px_8px_rgba(37,99,235,0.12)] active:bg-brand-container/60 disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-subtle disabled:text-muted disabled:shadow-none',
         className,
       )}
       {...props}

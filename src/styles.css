@@ -25,6 +25,7 @@
   --color-warning-container: #fef3c7;
   --color-warning-on-container: #92400e;
   --color-danger: #dc2626;
+  --color-danger-dark: #b91c1c;
   --color-danger-container: #fee2e2;
   --color-danger-on-container: #991b1b;
   --color-info: #2563eb;
@@ -63,11 +64,14 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+/* Di dalam layer base agar reset ini menjadi default, bukan mengalahkan utility tipografi. */
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 }
 
 img {
