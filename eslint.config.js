@@ -15,6 +15,8 @@ export default defineConfig([
     'playwright-report',
     'test-results',
     '**/routeTree.gen.*',
+    // Virtual environment Python untuk layanan forecasting.
+    '**/.venv',
     // Tooling agen lokal, bukan kode aplikasi.
     '.opencode',
     '.impeccable',
