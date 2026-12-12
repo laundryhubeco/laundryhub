@@ -5,6 +5,8 @@ import {
   LayoutDashboard,
   Menu,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Shirt,
   User,
@@ -14,7 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 
 import { useAuth } from '@/lib/auth-context'
 import {
@@ -23,6 +25,7 @@ import {
   pageVariants,
   spring,
 } from '@/lib/motion'
+import { setSidebarCollapsed, useSidebarCollapsed } from '@/lib/sidebar-preference'
 import { pauseSmoothScroll, resumeSmoothScroll } from '@/lib/smooth-scroll'
 import { Button, IconButton } from '@/components/ui'
 
@@ -65,41 +68,39 @@ function isActive(pathname, item) {
   return pathname === item.to || pathname.startsWith(`${item.to}/`)
 }
 
-function NavItem({ item, pathname, scope, onNavigate }) {
+const RAIL_WIDTH = 'w-[68px]'
+
+function NavItem({ item, pathname, scope, rail = false, collapsed = false, onNavigate }) {
   const active = isActive(pathname, item)
   const Icon = item.icon
+  const reduceMotion = useReducedMotion()
+  // Kolom ikon selebar rel membuat ikon tidak bergeser saat sidebar menyempit.
+  const iconColumn = rail ? RAIL_WIDTH : 'w-11'
 
   return (
     <Link
       to={item.to}
       aria-current={active ? 'page' : undefined}
       onClick={onNavigate}
-      className="relative block rounded-lg outline-none"
+      title={collapsed ? item.label : undefined}
+      className={`relative flex h-11 items-center rounded-r-lg text-sm transition-colors ${
+        active
+          ? 'bg-brand-container font-bold text-brand-on-container'
+          : 'font-semibold text-muted hover:bg-canvas hover:text-ink'
+      }`}
     >
-      <motion.div
-        whileTap={{ scale: 0.98 }}
-        transition={spring}
-        className={`relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors ${
-          active ? 'font-bold text-brand-on-container' : 'text-muted hover:bg-canvas hover:text-ink'
-        }`}
-      >
-        {active ? (
-          <>
-            <motion.span
-              layoutId={`sidebar-active-pill-${scope}`}
-              className="absolute inset-0 rounded-lg bg-brand-container"
-              transition={spring}
-            />
-            <motion.span
-              layoutId={`sidebar-active-bar-${scope}`}
-              className="absolute inset-y-2 left-0 w-1 rounded-full bg-brand"
-              transition={spring}
-            />
-          </>
-        ) : null}
-        <Icon aria-hidden="true" className="relative z-10 size-5 shrink-0" />
-        <span className="relative z-10 truncate">{item.label}</span>
-      </motion.div>
+      {active ? (
+        <motion.span
+          layoutId={`sidebar-active-marker-${scope}`}
+          aria-hidden="true"
+          className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-brand"
+          transition={reduceMotion ? { duration: 0 } : spring}
+        />
+      ) : null}
+      <span className={`grid shrink-0 place-items-center ${iconColumn}`}>
+        <Icon aria-hidden="true" className={`size-5 ${active ? 'text-brand' : ''}`} />
+      </span>
+      <span className={`min-w-0 flex-1 truncate ${collapsed ? '' : 'pr-3'}`}>{item.label}</span>
     </Link>
   )
 }
@@ -114,6 +115,7 @@ export function AppShell({ children }) {
   const role = profile?.role ?? 'customer'
   const sideItems = SIDE_NAV[role] ?? SIDE_NAV.customer
   const [lastPathname, setLastPathname] = useState(pathname)
+  const collapsed = useSidebarCollapsed()
 
   // Tutup drawer saat navigasi selesai tanpa memicu render berantai di effect.
   if (lastPathname !== pathname) {
@@ -176,7 +178,7 @@ export function AppShell({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-canvas lg:flex">
+    <div className="min-h-screen bg-canvas">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-white"
@@ -184,50 +186,97 @@ export function AppShell({ children }) {
         Lewati ke konten utama
       </a>
 
-      {/* Sidebar desktop */}
-      <aside className="hidden w-64 shrink-0 border-r border-line bg-surface p-4 lg:flex lg:flex-col">
-        <Link to="/app" className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <motion.span
-            whileHover={{ rotate: -6, scale: 1.04 }}
-            transition={spring}
-            className="grid size-9 place-items-center rounded-lg bg-brand text-white"
-          >
-            <WashingMachine aria-hidden="true" className="size-6" />
-          </motion.span>
-          <span className="text-lg font-bold leading-tight text-ink">LaundryHub</span>
+      {/* Sidebar desktop: menempel di viewport dan bisa menyempit jadi rel ikon. */}
+      <aside
+        id="app-sidebar"
+        data-lenis-prevent
+        className={`fixed inset-y-0 left-0 z-40 hidden flex-col overflow-y-auto overflow-x-hidden border-r border-line bg-surface transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none lg:flex ${
+          collapsed ? RAIL_WIDTH : 'w-64'
+        }`}
+      >
+        <Link to="/app" className="flex h-16 shrink-0 items-center border-b border-line">
+          <span className={`grid shrink-0 place-items-center ${RAIL_WIDTH}`}>
+            <span className="grid size-9 place-items-center rounded-lg bg-brand text-white">
+              <WashingMachine aria-hidden="true" className="size-5" />
+            </span>
+          </span>
+          <span className={`min-w-0 flex-1 truncate text-lg font-bold leading-tight text-ink ${collapsed ? '' : 'pr-3'}`}>
+            LaundryHub
+          </span>
         </Link>
 
-        <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas p-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-container text-sm font-bold text-brand-on-container">
-            {getInitials(profile?.full_name)}
+        <div className="flex h-16 shrink-0 items-center border-b border-line">
+          <span className={`grid shrink-0 place-items-center ${RAIL_WIDTH}`}>
+            <span
+              title={collapsed ? `${profile?.full_name ?? ''} - ${ROLE_LABELS[role] ?? role}` : undefined}
+              className="grid size-9 place-items-center rounded-full bg-brand-container text-sm font-bold text-brand-on-container"
+            >
+              {getInitials(profile?.full_name)}
+            </span>
           </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-ink">{profile?.full_name}</span>
-            <span className="block text-xs text-muted">{ROLE_LABELS[role] ?? role}</span>
+          <span className="min-w-0 flex-1">
+            <span className={`block truncate text-sm font-bold text-ink ${collapsed ? '' : 'pr-3'}`}>
+              {profile?.full_name}
+            </span>
+            <span className={`block truncate text-xs text-muted ${collapsed ? '' : 'pr-3'}`}>
+              {ROLE_LABELS[role] ?? role}
+            </span>
           </span>
         </div>
 
-        <nav aria-label="Navigasi utama" className="mt-6 flex-1 space-y-1">
+        <nav aria-label="Navigasi utama" className="flex-1 space-y-1 py-3">
           {sideItems.map((item) => (
             <NavItem
               key={item.to}
               item={item}
               pathname={pathname}
               scope="desktop"
+              rail
+              collapsed={collapsed}
             />
           ))}
         </nav>
 
-        <div className="border-t border-line pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted">Sesi aktif</span>
-            <IconButton label="Keluar" icon={LogOut} onClick={handleLogout} />
-          </div>
+        <div className="shrink-0 border-t border-line py-1">
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(!collapsed)}
+            aria-expanded={!collapsed}
+            aria-controls="app-sidebar"
+            title={collapsed ? 'Tampilkan menu' : undefined}
+            className="flex h-11 w-full items-center text-sm font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink"
+          >
+            <span className={`grid shrink-0 place-items-center ${RAIL_WIDTH}`}>
+              {collapsed ? (
+                <PanelLeftOpen aria-hidden="true" className="size-5" />
+              ) : (
+                <PanelLeftClose aria-hidden="true" className="size-5" />
+              )}
+            </span>
+            <span className={`min-w-0 flex-1 truncate text-left ${collapsed ? '' : 'pr-3'}`}>
+              {collapsed ? 'Tampilkan menu' : 'Sembunyikan menu'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={collapsed ? 'Keluar' : undefined}
+            className="flex h-11 w-full items-center text-sm font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink"
+          >
+            <span className={`grid shrink-0 place-items-center ${RAIL_WIDTH}`}>
+              <LogOut aria-hidden="true" className="size-5" />
+            </span>
+            <span className={`min-w-0 flex-1 truncate text-left ${collapsed ? '' : 'pr-3'}`}>Keluar</span>
+          </button>
         </div>
       </aside>
 
       {/* Mobile and tablet top bar */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
+          collapsed ? 'lg:pl-[68px]' : 'lg:pl-64'
+        }`}
+      >
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:px-6 lg:hidden">
           <Link to="/app" className="flex min-w-0 items-center gap-2">
             <span className="grid size-9 place-items-center rounded-lg bg-brand text-white">
