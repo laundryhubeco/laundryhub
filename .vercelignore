@@ -1,0 +1,12 @@
+﻿data-science/
+.vercel/
+.vercel_python_packages/
+.venv/
+**/.venv/
+_uv/
+.git/
+**/__pycache__/
+**/*.pyc
+
+.env
+.env.*

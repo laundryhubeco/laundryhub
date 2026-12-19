@@ -1,0 +1,3 @@
+order_code,received_at,completed_at,duration_hours,estimated_completed_at,created_at,updated_at,exclusion_reason
+ORD04601,2026-11-23 12:13:48.000+00:00,2026-12-08 19:58:52.164740+00:00,367.7511568722222,2026-11-24T09:59:48+00:00,2026-11-27T11:27:20.460003+00:00,2026-12-08T19:58:52.16474+00:00,Timestamp penyelesaian tidak dapat dipercaya: status impor sudah ironing sejak waktu penerimaan.
+ORD04602,2026-11-23 13:23:47.999+00:00,2026-12-08 20:17:55.956534+00:00,366.90221042611114,2026-11-25T09:59:48+00:00,2026-11-27T11:27:21.066079+00:00,2026-12-08T20:17:55.956534+00:00,Timestamp penyelesaian tidak dapat dipercaya: status impor sudah washing sejak waktu penerimaan dan proses berikutnya baru tercatat pada 8 Desember.

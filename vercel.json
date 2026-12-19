@@ -1,5 +1,4 @@
-
-{
+﻿{
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "frontend": {
@@ -29,5 +28,17 @@
         "service": "frontend"
       }
     }
-  ]
+  ],
+  "functions": {
+    "api/model3.py": {
+      "maxDuration": 30,
+      "includeFiles": "{api/model_parameters.json}",
+      "excludeFiles": "{data-science/**,.vercel/**,.vercel_python_packages/**,_uv/**,.git/**,.output/**,**/.venv/**,**/__pycache__/**,**/*.pyc,**/*.ipynb,**/*.joblib,**/*.parquet,**/*.csv,**/*.xlsx,.env,.env.*,**/.env,**/.env.*}"
+    },
+    "api/predict_late_risk.py": {
+      "maxDuration": 30,
+      "includeFiles": "{api/model_parameters.json,api/final_model_config.json}",
+      "excludeFiles": "{data-science/**,.vercel/**,.vercel_python_packages/**,_uv/**,.git/**,.output/**,**/.venv/**,**/__pycache__/**,**/*.pyc,**/*.ipynb,**/*.joblib,**/*.parquet,**/*.csv,**/*.xlsx,.env,.env.*,**/.env,**/.env.*}"
+    }
+  }
 }

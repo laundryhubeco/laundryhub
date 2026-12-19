@@ -1,0 +1,2 @@
+total_dataset,training_initial,training_available,training_excluded,validation,test_not_used,training_cutoff,training_late_rate,validation_late_rate
+4570,3199,3174,25,685,686,2026-09-04 03:39:48+00:00,0.3207309388783869,0.3386861313868613

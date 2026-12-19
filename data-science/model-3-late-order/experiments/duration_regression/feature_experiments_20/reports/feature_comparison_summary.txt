@@ -1,0 +1,27 @@
+DURATION FEATURE EXPERIMENT COMPARISON
+
+Training rows: 3174
+Validation rows: 685
+Long duration orders (>=60 hours): 101
+
+OVERALL METRICS
+              model  alpha    MAE   RMSE     R2
+           baseline    1.0 6.5834 9.2633 0.6170
+cyclic_log_combined    1.0 6.5646 9.2850 0.6152
+
+LONG DURATION METRICS
+              model   n     MAE    RMSE  mean_error  underprediction_count  overprediction_count
+           baseline 101 16.1631 18.6114    -14.6429                     84                    17
+cyclic_log_combined 101 16.1091 18.6086    -14.6276                     85                    16
+
+ERROR DIRECTION
+              model   n  underprediction_count  overprediction_count  exact_prediction_count  mean_error  median_error  P90_absolute_error  P95_absolute_error  max_absolute_error
+           baseline 685                    287                   398                       0     -0.5286        1.4765             17.4195             18.9265             41.1522
+cyclic_log_combined 685                    294                   391                       0     -0.5071        1.4632             17.4521             19.1896             41.8965
+
+PER-ORDER WIN COUNTS
+better_model
+cyclic_log_combined    345
+baseline               340
+
+Test data was not used.

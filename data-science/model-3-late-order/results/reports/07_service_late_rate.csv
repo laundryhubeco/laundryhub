@@ -1,0 +1,31 @@
+split,service_name,total_orders,late_orders,late_rate
+test,Bed Cover,42,18,0.42857142857142855
+train,Bed Cover,212,57,0.2688679245283019
+validation,Bed Cover,46,13,0.2826086956521739
+test,Cuci Lipat Kiloan,168,49,0.2916666666666667
+train,Cuci Lipat Kiloan,781,249,0.31882202304737517
+validation,Cuci Lipat Kiloan,161,62,0.38509316770186336
+test,Cuci Sepatu,12,7,0.5833333333333334
+train,Cuci Sepatu,65,22,0.3384615384615385
+validation,Cuci Sepatu,11,5,0.45454545454545453
+test,Cuci Setrika Kiloan,194,62,0.31958762886597936
+train,Cuci Setrika Kiloan,1011,324,0.32047477744807124
+validation,Cuci Setrika Kiloan,216,69,0.3194444444444444
+test,Express Cuci Setrika (24 Jam),86,24,0.27906976744186046
+train,Express Cuci Setrika (24 Jam),292,99,0.339041095890411
+validation,Express Cuci Setrika (24 Jam),80,23,0.2875
+test,Gordyn,30,8,0.26666666666666666
+train,Gordyn,128,48,0.375
+validation,Gordyn,23,8,0.34782608695652173
+test,Jaket,28,9,0.32142857142857145
+train,Jaket,140,36,0.2571428571428571
+validation,Jaket,30,9,0.3
+test,Selimut,26,8,0.3076923076923077
+train,Selimut,112,46,0.4107142857142857
+validation,Selimut,29,14,0.4827586206896552
+test,Setrika Saja,49,16,0.32653061224489793
+train,Setrika Saja,203,65,0.32019704433497537
+validation,Setrika Saja,37,14,0.3783783783783784
+test,"Sprei, Bantal & Guling",51,12,0.23529411764705882
+train,"Sprei, Bantal & Guling",255,84,0.32941176470588235
+validation,"Sprei, Bantal & Guling",52,15,0.28846153846153844

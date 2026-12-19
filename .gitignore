@@ -8,10 +8,13 @@ dist-ssr/
 .output/
 .tanstack/
 node_modules/.nitro/
+.vercel_python_packages/
+_uv/
 
 # Environment variables
 .env
 .env.*
+.env*
 !.env.example
 
 # Imported datasets and id mapping
@@ -35,25 +38,24 @@ test-results/
 *.sln
 *.sw?
 
-
+# Python virtual environments and cache
 .venv/
 .laundryhub/
+**/.venv/
 __pycache__/
+**/__pycache__/
 *.pyc
+**/*.pyc
 .ipynb_checkpoints/
-.env
-
+data-science/.env
+data-science/.venv/
 
 # Python Data Science
-data-science/.venv/
 data-science/**/__pycache__/
 data-science/**/*.pyc
-data-science/.env
 
+# Local files
 users.csv
-.vercel
-.env*
-
 ui.md
 example/
 

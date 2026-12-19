@@ -8,6 +8,10 @@ export default defineConfig([
   globalIgnores([
     'dist',
     '.output',
+    '.vercel',
+    '.vercel/**',
+    '.vercel_python_packages',
+    '.vercel_python_packages/**',
     '.tanstack',
     'node_modules',
     'public',
@@ -15,10 +19,8 @@ export default defineConfig([
     'playwright-report',
     'test-results',
     '**/routeTree.gen.*',
-    // Virtual environment Python untuk layanan forecasting.
     '**/.venv',
     '.laundryhub',
-    // Tooling agen lokal, bukan kode aplikasi.
     '.opencode',
     '.impeccable',
   ]),

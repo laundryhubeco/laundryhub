@@ -1,0 +1,29 @@
+{
+    "model": "Ridge Regression",
+    "experiment": "cyclic_log_combined",
+    "alpha": 1.0,
+    "numeric_features": [
+        "received_hour_sin",
+        "received_hour_cos",
+        "received_dow_sin",
+        "received_dow_cos",
+        "log_quantity",
+        "log_unit_price",
+        "log_total_amount"
+    ],
+    "categorical_features": [
+        "service_name"
+    ],
+    "training_rows_initial": 3884,
+    "training_rows_eligible": 3853,
+    "unavailable_training_labels": 31,
+    "test_rows": 684,
+    "training_cutoff_utc": "2026-10-16 01:16:48+00:00",
+    "training_cutoff_wib": "2026-10-16 08:16:48+07:00",
+    "excluded_order_codes": [
+        "ORD04601",
+        "ORD04602"
+    ],
+    "test_used": true,
+    "test_evaluation_count": 1
+}

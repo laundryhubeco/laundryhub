@@ -1,0 +1,30 @@
+{
+    "selected_by": "mean temporal cross-validation MAE",
+    "experiment": "cyclic_log_combined",
+    "alpha": 1.0,
+    "numeric_features": [
+        "received_hour_sin",
+        "received_hour_cos",
+        "received_dow_sin",
+        "received_dow_cos",
+        "log_quantity",
+        "log_unit_price",
+        "log_total_amount"
+    ],
+    "categorical_features": [
+        "service_name"
+    ],
+    "training_rows_initial": 3199,
+    "training_rows_eligible": 3174,
+    "validation_rows": 685,
+    "training_cutoff": "2026-09-04 03:39:48+00:00",
+    "cv_folds": 5,
+    "alphas_tested": [
+        0.1,
+        1.0,
+        10.0,
+        50.0,
+        100.0
+    ],
+    "test_used": false
+}

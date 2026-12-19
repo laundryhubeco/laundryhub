@@ -1,0 +1,2 @@
+model,experiment,alpha,training_rows,test_rows,MAE,RMSE,R2,mean_error,median_error,P90_absolute_error,P95_absolute_error,max_absolute_error,underprediction_count,overprediction_count,test_used
+Ridge Regression,cyclic_log_combined,1.0,3853,684,6.324085003601045,8.767162996348496,0.6696130550076902,0.4215714595104549,2.133692243810991,17.090607743632013,19.044492414700827,41.71314905771956,266,418,True

@@ -1,0 +1,8 @@
+dataset,rows
+original_training,3199
+original_validation,685
+original_test,686
+final_training_initial,3884
+final_training_eligible,3853
+training_labels_unavailable,31
+final_test_after_exclusion,684
