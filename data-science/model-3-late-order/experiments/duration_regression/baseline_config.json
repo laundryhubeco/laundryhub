@@ -1,0 +1,33 @@
+{
+    "target": "duration_hours",
+    "target_definition": "completed_at - received_at",
+    "excluded_order_codes": [
+        "ORD04601",
+        "ORD04602"
+    ],
+    "features": [
+        "received_hour",
+        "received_dayofweek",
+        "quantity",
+        "unit_price",
+        "total_amount",
+        "service_name"
+    ],
+    "numeric_features": [
+        "received_hour",
+        "received_dayofweek",
+        "quantity",
+        "unit_price",
+        "total_amount"
+    ],
+    "categorical_features": [
+        "service_name"
+    ],
+    "training_cutoff": "2026-09-04 03:39:48+00:00",
+    "training_initial_rows": 3199,
+    "training_eligible_rows": 3174,
+    "validation_rows": 685,
+    "test_diagnostic_rows": 684,
+    "test_used_for_model_selection": false,
+    "random_state": 42
+}

@@ -1,0 +1,75 @@
+{
+  "model_name": "model3_late_order_eta_smooth_huber_logreg",
+  "model2_duration_algorithm": "HuberRegressor(max_iter=500)",
+  "model3_classifier_algorithm": "LogisticRegression(C=100.0, class_weight=None, max_iter=3000)",
+  "random_state": 42,
+  "holdout_start_utc": "2026-09-04 04:26:48+00:00",
+  "n_train_model2": 3175,
+  "n_train_model3": 2954,
+  "n_final_test": 1371,
+  "bayesian_alpha": 5.0,
+  "train_prior_late_rate": 0.3209207853757617,
+  "threshold_high": 0.38,
+  "threshold_medium": 0.32,
+  "risk_tier_rules": {
+    "high": "probability >= 0.38",
+    "medium": "0.32 <= probability < 0.38",
+    "low": "probability < 0.32"
+  },
+  "model2_features": [
+    "service_name",
+    "day_of_week",
+    "is_weekend",
+    "received_hour_wib"
+  ],
+  "model3_numeric_features": [
+    "received_hour",
+    "received_dayofweek",
+    "is_weekend",
+    "is_late_afternoon",
+    "eta_dayofweek",
+    "quantity",
+    "estimated_duration_hours",
+    "customer_previous_orders",
+    "customer_previous_late_smoothed",
+    "pred_dur_huber"
+  ],
+  "model3_categorical_features": [
+    "service_name"
+  ],
+  "validation_reference": {
+    "validation_months": [
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08"
+    ],
+    "mean_pr_auc": 0.351,
+    "std_pr_auc": 0.0235,
+    "mean_roc_auc": 0.5108,
+    "script34_baseline_pr_auc": 0.3399
+  },
+  "final_test_metrics": {
+    "pr_auc": 0.32466916466876766,
+    "roc_auc": 0.4851578615283811,
+    "brier_score": 0.22191403834320567,
+    "actual_late_rate": 0.32458059810357404,
+    "precision_at_high": 0.32941176470588235,
+    "recall_at_high": 0.1258426966292135,
+    "f1_at_high": 0.1821138211382114,
+    "balanced_accuracy_at_high": 0.5013662727206543,
+    "alert_rate_at_high": 0.12399708242159008,
+    "lift_vs_baseline": 1.0148843357567745,
+    "model2_huber_test_mae_hours": 6.729758335906522,
+    "eta_baseline_test_mae_hours": 7.358013669112975
+  },
+  "library_versions": {
+    "scikit_learn": "1.9.1",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0"
+  },
+  "final_test_evaluated_once": true
+}

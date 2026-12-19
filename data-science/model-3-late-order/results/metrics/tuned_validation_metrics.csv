@@ -1,0 +1,3 @@
+model,cv_best_pr_auc,validation_accuracy,validation_precision,validation_recall,validation_f1,validation_roc_auc,validation_pr_auc,tn,fp,fn,tp,best_parameters
+logistic_regression,0.34767611724289216,0.4978102189781022,0.3502673796791444,0.5646551724137931,0.43234323432343236,0.5242397427114258,0.37226133399117467,210,243,101,131,{'classifier__C': 100}
+random_forest,0.3399727275171362,0.5051094890510949,0.31986531986531985,0.40948275862068967,0.3591682419659735,0.5042675268326102,0.3548013675931173,251,202,137,95,"{'classifier__max_depth': 5, 'classifier__max_features': 'sqrt', 'classifier__min_samples_leaf': 10}"

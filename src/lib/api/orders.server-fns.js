@@ -383,6 +383,112 @@ export const getOrder = createServerFn({ method: 'GET' })
     return loadOrderDetail(supabase, data.id)
   })
 
+
+/** Prediksi eksperimental risiko keterlambatan untuk satu pesanan. */
+export const getLateOrderPrediction = createServerFn({ method: 'GET' })
+  .validator(z.object({ id: z.uuid() }))
+  .handler(async ({ data }) => {
+    const { supabase } = await requireUser()
+
+    const { data: order, error } = await supabase
+      .from('orders')
+      .select('id, customer_id, received_at, estimated_completed_at')
+      .eq('id', data.id)
+      .maybeSingle()
+
+    throwIfError(error, 'Gagal memuat data prediksi')
+    if (!order) throw new ApiError('Pesanan tidak ditemukan', 404)
+
+    if (!order.received_at || !order.estimated_completed_at) {
+      throw new ApiError('Tanggal diterima atau estimasi selesai belum tersedia.', 400)
+    }
+
+    const { data: items, error: itemsError } = await supabase
+      .from('order_items')
+      .select('service_name_snapshot, quantity')
+      .eq('order_id', data.id)
+      .order('id', { ascending: true })
+
+    throwIfError(itemsError, 'Gagal memuat layanan pesanan')
+
+    if (!items?.length) {
+      throw new ApiError('Pesanan belum memiliki layanan.', 400)
+    }
+
+    const quantity = items.reduce(
+      (total, item) => total + toNumber(item.quantity),
+      0,
+    )
+    const serviceName = items[0].service_name_snapshot
+
+    if (!serviceName || quantity <= 0) {
+      throw new ApiError('Data layanan pesanan tidak valid.', 400)
+    }
+
+    let previousOrders = []
+    if (order.customer_id) {
+      previousOrders = await fetchAllRows(
+        () => supabase
+          .from('orders')
+          .select('completed_at, estimated_completed_at')
+          .eq('customer_id', order.customer_id)
+          .lt('completed_at', order.received_at)
+          .not('completed_at', 'is', null)
+          .not('estimated_completed_at', 'is', null),
+        'Gagal memuat riwayat pesanan pelanggan',
+      )
+    }
+
+    const previousLateCount = previousOrders.filter((previous) =>
+      new Date(previous.completed_at).getTime() >
+      new Date(previous.estimated_completed_at).getTime(),
+    ).length
+
+    const baseUrl = (
+      process.env.MODEL3_API_URL ||
+      (process.env.NODE_ENV === 'development'
+        ? 'http://127.0.0.1:8000'
+        : '')
+    ).replace(/\/$/, '')
+
+    if (!baseUrl) {
+      throw new ApiError('URL layanan Model 3 belum dikonfigurasi.', 503)
+    }
+
+    let response
+    try {
+      response = await fetch(`${baseUrl}/predict-late-order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          received_at: order.received_at,
+          estimated_completed_at: order.estimated_completed_at,
+          quantity,
+          service_name: serviceName,
+          customer_previous_orders: previousOrders.length,
+          customer_previous_late_count: previousLateCount,
+        }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(25000),
+      })
+    } catch {
+      throw new ApiError('Layanan prediksi keterlambatan tidak tersedia.', 503)
+    }
+
+    const result = await response.json().catch(() => null)
+
+    if (!response.ok || result?.status !== 'success') {
+      throw new ApiError(
+        result?.detail || result?.message || 'Prediksi keterlambatan gagal.',
+        response.status >= 400 && response.status < 600
+          ? response.status
+          : 502,
+      )
+    }
+
+    return result.prediction
+  })
+
 /** Daftar pelanggan untuk dipilih saat karyawan membuat pesanan. */
 export const listCustomers = createServerFn({ method: 'GET' }).handler(
   async () => {

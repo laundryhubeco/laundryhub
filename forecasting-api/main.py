@@ -4,7 +4,6 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import os
 
-import joblib
 import pandas as pd
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -12,6 +11,7 @@ from supabase import create_client
 
 from pydantic import BaseModel, Field
 import logging
+from model_inference import FORECAST_FEATURES as FEATURES, predict_ridge
 from typing import List, Optional
 
 logger = logging.getLogger("uvicorn.error")
@@ -32,10 +32,6 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(PROJECT_DIR / ".env")
 
-MODEL_DIR = Path(__file__).resolve().parent / "models"
-
-RIDGE_PATH = MODEL_DIR / "order_forecasting_ridge_final.joblib"
-WEIGHTED_PATH = MODEL_DIR / "order_forecasting_weighted_ridge_final.joblib"
 
 TIMEZONE = "Asia/Jakarta"
 PAGE_SIZE = 1000
@@ -65,22 +61,9 @@ class CompletionTimeRequest(BaseModel):
     received_at: datetime
 
 # ==================================================
-# 2. LOAD MODEL FINAL
-# ==================================================
-
-ridge_artifact = joblib.load(RIDGE_PATH)
-weighted_artifact = joblib.load(WEIGHTED_PATH)
-
-ridge_model = ridge_artifact["model"]
-weighted_model = weighted_artifact["model"]
-
-FEATURES = ridge_artifact["metadata"]["features"]
-
-if FEATURES != weighted_artifact["metadata"]["features"]:
-    raise ValueError("Daftar fitur kedua model tidak sama!")
+# 2. MODEL INFERENCE MANUAL
 
 
-# ==================================================
 # 3. KONEKSI SUPABASE
 # ==================================================
 
@@ -297,8 +280,8 @@ def forecast_next_day():
         )
 
         # Prediksi menggunakan kedua model
-        ridge_raw = float(ridge_model.predict(feature_df)[0])
-        weighted_raw = float(weighted_model.predict(feature_df)[0])
+        ridge_raw = float(predict_ridge(feature_df.loc[:, FEATURES].iloc[0].tolist()))
+        weighted_raw = float(predict_ridge(feature_df.loc[:, FEATURES].iloc[0].tolist(), weighted=True))
 
         # Jumlah pesanan tidak boleh negatif
         ridge_prediction = max(0, int(round(ridge_raw)))

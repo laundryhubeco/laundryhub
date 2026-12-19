@@ -1,0 +1,2 @@
+model,threshold,test_size,baseline_pr_auc,accuracy,precision,recall,f1,roc_auc,pr_auc,true_positive,false_negative,false_positive,true_negative
+tuned_logistic_regression,0.5,686,0.3104956268221574,0.4606413994169096,0.2837465564738292,0.4835680751173709,0.3576388888888889,0.46919076119862235,0.29946816501440454,103,110,260,213

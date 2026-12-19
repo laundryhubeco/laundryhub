@@ -1,0 +1,2 @@
+best_model,selection_metric,best_validation_pr_auc,baseline_pr_auc,training_rows,validation_rows,final_test_rows_not_evaluated,training_cutoff
+logistic_regression,validation_pr_auc,0.3876967317197736,0.3386861313868613,3174,685,686,2026-09-04 03:39:48+00:00

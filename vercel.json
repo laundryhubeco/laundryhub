@@ -1,33 +1,41 @@
-
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "frontend": {
-      "root": ".",
-      "framework": "tanstack-start",
-      "devCommand": "npm run dev -- --host 0.0.0.0 --port $PORT",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "forecasting",
-          "format": "url",
-          "env": "FORECASTING_URL"
-        }
-      ]
-    },
-    "forecasting": {
-      "root": "forecasting-api",
-      "framework": "fastapi",
-      "entrypoint": "main:app",
-      "devCommand": "python -m uvicorn main:app --host 0.0.0.0 --port $PORT"
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": {
-        "service": "frontend"
-      }
-    }
-  ]
+    "$schema":  "https://openapi.vercel.sh/vercel.json",
+    "services":  {
+                     "frontend":  {
+                                      "root":  ".",
+                                      "framework":  "tanstack-start",
+                                      "bindings":  [
+                                                       {
+                                                           "type":  "service",
+                                                           "service":  "forecasting",
+                                                           "format":  "url",
+                                                           "env":  "FORECASTING_URL"
+                                                       },
+                                                       {
+                                                           "type":  "service",
+                                                           "service":  "model3",
+                                                           "format":  "url",
+                                                           "env":  "MODEL3_API_URL"
+                                                       }
+                                                   ]
+                                  },
+                     "forecasting":  {
+                                         "root":  "forecasting-api",
+                                         "framework":  "fastapi",
+                                         "entrypoint": "main:app"
+                                     },
+                     "model3":  {
+                                    "root":  "model3-api",
+                                    "framework":  "fastapi",
+                                    "entrypoint": "main:app"
+                                }
+                 },
+    "rewrites":  [
+                     {
+                         "source":  "/(.*)",
+                         "destination":  {
+                                             "service":  "frontend"
+                                         }
+                     }
+                 ]
 }

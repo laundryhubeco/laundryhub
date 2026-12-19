@@ -2,11 +2,10 @@ from datetime import datetime
 from pathlib import Path
 import math
 
-import joblib
 import pandas as pd
+from model_inference import predict_completion
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "models" / "completion_model_v2.joblib"
 TIMEZONE = "Asia/Jakarta"
 MAX_ITEMS = 20
 MAX_QUANTITY_SANITY = 200
@@ -38,21 +37,44 @@ SERVICE_ALIASES = {
 }
 FEATURES = ["service_name", "day_of_week", "is_weekend", "received_hour_wib"]
 
-MODEL = None
-META = None
+MODEL = predict_completion
 LOAD_ERROR = None
-try:
-    _artifact = joblib.load(MODEL_PATH)
-    MODEL = _artifact["model"]
-    META = _artifact["metadata"]
-    if META["features"] != FEATURES:
-        raise ValueError("Fitur model v2 tidak sesuai dengan kode API.")
-except Exception as error:
-    # Model 1 tidak boleh ikut mati kalau Model 2 gagal dimuat.
-    LOAD_ERROR = f"{type(error).__name__}: {error}"
-    MODEL = None
-    META = None
 
+META = {
+    "features": FEATURES,
+    "services": {
+        "Bed Cover",
+        "Cuci Lipat Kiloan",
+        "Cuci Sepatu",
+        "Cuci Setrika Kiloan",
+        "Express Cuci Setrika (24 Jam)",
+        "Gordyn",
+        "Jaket",
+        "Selimut",
+        "Setrika Saja",
+        "Sprei, Bantal & Guling",
+    },
+    "supported_quantity": {
+        "Bed Cover": {"min": 1, "max": 4},
+        "Cuci Lipat Kiloan": {"min": 1, "max": 15},
+        "Cuci Sepatu": {"min": 1, "max": 4},
+        "Cuci Setrika Kiloan": {"min": 1, "max": 13},
+        "Express Cuci Setrika (24 Jam)": {"min": 1, "max": 15},
+        "Gordyn": {"min": 2, "max": 10},
+        "Jaket": {"min": 1, "max": 4},
+        "Selimut": {"min": 1, "max": 3},
+        "Setrika Saja": {"min": 1, "max": 13.5},
+        "Sprei, Bantal & Guling": {"min": 1, "max": 4},
+    },
+    "operating_hours_wib": {
+        "min": 7,
+        "max": 20,
+    },
+    "interval_80": {
+        "lower_offset_hours": -7.27,
+        "upper_offset_hours": 16.144,
+    },
+}
 
 class CompletionTimeUnavailable(Exception):
     """Model 2 tidak bisa dipakai karena gagal dimuat."""
@@ -168,7 +190,15 @@ def estimate_completion(items, received_at):
             "warnings": warnings,
             "model_version": "v2",
         }
-    preds = [float(p) for p in MODEL.predict(rows[FEATURES])]
+    preds = [
+        float(predict_completion(
+            row["service_name"],
+            int(row["day_of_week"]),
+            int(row["is_weekend"]),
+            int(row["received_hour_wib"]),
+        ))
+        for row in rows.to_dict(orient="records")
+    ]
     if not all(math.isfinite(p) for p in preds):
         raise RuntimeError("Model menghasilkan prediksi yang tidak valid.")
     extras = [_capacity_extra(i["service_name"], i["quantity"]) for i in clean]

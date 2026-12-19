@@ -7,6 +7,7 @@ import { CheckCircle2, CreditCard, Plus, Save, Trash2, Truck } from 'lucide-reac
 
 import {
   getOrder,
+  getLateOrderPrediction,
   listCustomers,
   listServices,
   recordPayment,
@@ -58,6 +59,13 @@ export function OrderDetail({ orderId }) {
   const orderQuery = useQuery({
     queryKey: ['order', orderId],
     queryFn: () => getOrder({ data: { id: orderId } }),
+  })
+
+  const lateRiskQuery = useQuery({
+    queryKey: ['late-order-prediction', orderId],
+    queryFn: () => getLateOrderPrediction({ data: { id: orderId } }),
+    enabled: Boolean(orderQuery.data?.id),
+    retry: false,
   })
 
   const refresh = () => {
@@ -127,6 +135,48 @@ export function OrderDetail({ orderId }) {
             </p>
           </div>
         ) : null}
+      </Card>
+
+      <Card className="mb-6 p-4 sm:p-5">
+        <SectionTitle action={<Badge tone="neutral">Eksperimental</Badge>}>
+          Risiko keterlambatan (Model 3)
+        </SectionTitle>
+
+        {lateRiskQuery.isLoading ? (
+          <p className="text-sm text-muted">Menghitung estimasi risiko...</p>
+        ) : lateRiskQuery.isError ? (
+          <p className="text-sm text-muted">
+            Prediksi belum tersedia. {errorMessage(lateRiskQuery.error)}
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-3xl font-bold text-ink">
+                {lateRiskQuery.data.late_probability_percent.toFixed(2)}%
+              </p>
+              <Badge tone="neutral">
+                Risiko {(
+                  {
+                    high: 'tinggi',
+                    medium: 'sedang',
+                    low: 'rendah',
+                  }[lateRiskQuery.data.risk_tier] ??
+                  lateRiskQuery.data.risk_tier
+                )}
+              </Badge>
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              Estimasi probabilitas pesanan selesai melewati waktu estimasi.
+              Bukan kepastian keterlambatan.
+            </p>
+          </>
+        )}
+
+        <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
+          Model masih eksperimental. Evaluasi data uji menghasilkan ROC-AUC
+          0,485 dan lift 1,015, sehingga hasil belum cukup kuat untuk menjadi
+          dasar tunggal keputusan operasional.
+        </p>
       </Card>
 
       {canEdit ? (
