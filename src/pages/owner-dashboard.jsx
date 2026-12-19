@@ -16,7 +16,7 @@ import { getOwnerDashboard } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { formatRupiah } from '@/lib/money'
 import { ORDER_STATUS_LABELS } from '@/lib/constants'
-import { cardVariant, easeOutExpo, fadeUp, rowVariant, stagger } from '@/lib/motion'
+import { easeOutExpo } from '@/lib/motion'
 import { AnimatedNumber } from '@/components/animated-number'
 import {
   ButtonLink,
@@ -111,22 +111,16 @@ export function OwnerDashboard() {
         dailyRevenue={dailyRevenue}
       />
 
-      <motion.section
+      <section
         aria-label="Distribusi status operasional"
-        variants={fadeUp}
-        initial="hidden"
-        animate="show"
         className="mb-8"
       >
         <Card className="p-5 sm:p-6">
           <SectionHeading title="Distribusi status" detail={`${summary.totalOrders} pesanan`} />
           <div className="grid gap-3 sm:grid-cols-2">
-            {ordersByStatus.map(({ status, count }, index) => (
-              <motion.div
+            {ordersByStatus.map(({ status, count }) => (
+              <div
                 key={status}
-                initial={{ opacity: 0, x: -8 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.05 + index * 0.04, duration: 0.26, ease: easeOutExpo }}
                 className="flex items-center justify-between gap-3 rounded-lg border border-line bg-canvas px-4 py-3"
               >
                 <div className="flex min-w-0 items-center gap-2">
@@ -134,20 +128,17 @@ export function OwnerDashboard() {
                   <span className="truncate text-sm font-semibold text-ink">{ORDER_STATUS_LABELS[status]}</span>
                 </div>
                 <span className="text-base font-bold tabular-nums text-ink">{count}</span>
-              </motion.div>
+              </div>
             ))}
           </div>
         </Card>
-      </motion.section>
+      </section>
 
-      <motion.section
+      <section
         aria-label="Layanan terlaris dan pesanan terbaru"
-        variants={stagger(0.08)}
-        initial="hidden"
-        animate="show"
         className="mb-8 grid items-stretch gap-6 xl:grid-cols-12"
       >
-        <motion.div variants={fadeUp} className="xl:col-span-5">
+        <div className="xl:col-span-5">
         <Card className="h-full p-5 sm:p-6">
           <SectionHeading title="Layanan terlaris" detail="Pendapatan layanan" />
           {topServices.length === 0 ? (
@@ -179,9 +170,9 @@ export function OwnerDashboard() {
             </ul>
           )}
         </Card>
-        </motion.div>
+        </div>
 
-        <motion.div variants={fadeUp} className="xl:col-span-7">
+        <div className="xl:col-span-7">
         <Card className="h-full overflow-hidden">
           <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
             <div>
@@ -201,30 +192,20 @@ export function OwnerDashboard() {
                 <table className="w-full text-left">
                   <thead className="bg-surface-subtle">
                     <tr>
-                      <th scope="col" className="px-5 py-3 text-xs font-bold uppercase tracking-wide text-muted sm:px-6">No. pesanan</th>
-                      <th scope="col" className="px-5 py-3 text-xs font-bold uppercase tracking-wide text-muted">Status</th>
-                      <th scope="col" className="px-5 py-3 text-xs font-bold uppercase tracking-wide text-muted">Pembayaran</th>
-                      <th scope="col" className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wide text-muted sm:px-6">Total</th>
+                      <th scope="col" className="px-5 py-3 text-xs font-semibold text-muted sm:px-6">No. pesanan</th>
+                      <th scope="col" className="px-5 py-3 text-xs font-semibold text-muted">Status</th>
+                      <th scope="col" className="px-5 py-3 text-xs font-semibold text-muted">Pembayaran</th>
+                      <th scope="col" className="px-5 py-3 text-right text-xs font-semibold text-muted sm:px-6">Total</th>
                     </tr>
                   </thead>
-                  <motion.tbody
-                    variants={stagger(0.04)}
-                    initial="hidden"
-                    animate="show"
-                    className="divide-y divide-line"
-                  >
+                  <tbody className="divide-y divide-line">
                     {recentOrders.map((order) => <RecentOrderRow key={order.id} order={order} />)}
-                  </motion.tbody>
+                  </tbody>
                 </table>
               </div>
-              <motion.div
-                variants={stagger(0.04)}
-                initial="hidden"
-                animate="show"
-                className="divide-y divide-line md:hidden"
-              >
+              <div className="divide-y divide-line md:hidden">
                 {recentOrders.map((order) => (
-                  <motion.div key={order.id} variants={rowVariant}>
+                  <div key={order.id}>
                     <Link to="/app/orders/$orderId" params={{ orderId: order.id }} className="block px-5 py-4 transition-colors hover:bg-canvas focus-visible:relative focus-visible:z-10">
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-mono text-xs font-semibold text-ink">{order.orderCode}</span>
@@ -236,14 +217,14 @@ export function OwnerDashboard() {
                       </div>
                       <p className="mt-2 text-right text-sm font-semibold tabular-nums text-ink">{formatRupiah(order.totalAmount)}</p>
                     </Link>
-                  </motion.div>
+                  </div>
                 ))}
-              </motion.div>
+              </div>
             </>
           )}
         </Card>
-        </motion.div>
-      </motion.section>
+        </div>
+      </section>
 
       <p className="flex items-center gap-2 text-sm text-muted">
         <PackageCheck aria-hidden="true" className="size-4" />
@@ -275,32 +256,21 @@ function MetricsSection({ summary }) {
   }
 
   return (
-    <motion.section
+    <section
       aria-label="Empat metrik utama operasional"
-      variants={stagger(0.07)}
-      initial="hidden"
-      animate="show"
       className="mb-8 grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
-      <motion.div variants={cardVariant} whileHover={{ y: -3 }} className="h-full">
-        <MetricCard label="Total pesanan" value={summary.totalOrders} icon={ReceiptText} hint="Sepanjang waktu" />
-      </motion.div>
-      <motion.div variants={cardVariant} whileHover={{ y: -3 }} className="h-full">
-        <MetricCard label="Pendapatan total" value={summary.revenue} icon={Coins} compact format="rupiah" hint="Sepanjang waktu" />
-      </motion.div>
-      <motion.div variants={cardVariant} whileHover={{ y: -3 }} className="h-full">
-        <MetricCard label="Pesanan aktif" value={summary.inProgressOrders} icon={Activity} hint="Dalam proses" />
-      </motion.div>
-      <motion.div variants={cardVariant} whileHover={{ y: -3 }} className="h-full">
-        <MetricCard
-          label="Belum lunas"
-          value={summary.unpaidOrders}
-          icon={CreditCard}
-          tone="danger"
-          hint={`${formatRupiah(summary.receivable)} sisa tagihan`}
-        />
-      </motion.div>
-    </motion.section>
+      <MetricCard label="Total pesanan" value={summary.totalOrders} icon={ReceiptText} hint="Sepanjang waktu" />
+      <MetricCard label="Pendapatan total" value={summary.revenue} icon={Coins} compact format="rupiah" hint="Sepanjang waktu" />
+      <MetricCard label="Pesanan aktif" value={summary.inProgressOrders} icon={Activity} hint="Dalam proses" />
+      <MetricCard
+        label="Belum lunas"
+        value={summary.unpaidOrders}
+        icon={CreditCard}
+        tone="danger"
+        hint={`${formatRupiah(summary.receivable)} sisa tagihan`}
+      />
+    </section>
   )
 }
 
@@ -323,13 +293,13 @@ function MetricCardSkeleton() {
 
 function MetricCard({ label, value, icon: Icon, hint, tone = 'brand', compact = false, format = 'number' }) {
   const iconTone = tone === 'danger'
-    ? 'bg-danger-container text-danger-on-container'
-    : 'bg-brand-container text-brand-on-container'
+    ? 'border-danger/20 bg-danger-container text-danger-on-container'
+    : 'border-brand/15 bg-brand-container text-brand-on-container'
   return (
     <Card className="flex h-full flex-col justify-between gap-3 p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-muted">{label}</h2>
-        <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${iconTone}`}>
+        <span className={`grid size-9 shrink-0 place-items-center rounded-lg border ${iconTone}`}>
           <Icon aria-hidden="true" className="size-4" />
         </span>
       </div>
@@ -416,7 +386,7 @@ function TrendChartsSection({ chartPeriod, dailyOrders, dailyRevenue }) {
 
 function RecentOrderRow({ order }) {
   return (
-    <motion.tr variants={rowVariant} className="transition-colors hover:bg-canvas">
+    <tr className="transition-colors hover:bg-canvas">
       <td className="px-5 py-4 sm:px-6">
         <Link to="/app/orders/$orderId" params={{ orderId: order.id }} className="font-mono text-xs font-semibold text-brand hover:underline">
           {order.orderCode}
@@ -426,6 +396,6 @@ function RecentOrderRow({ order }) {
       <td className="px-5 py-4"><StatusBadge status={order.status} size="compact" /></td>
       <td className="px-5 py-4"><PaymentBadge status={order.paymentStatus} size="compact" /></td>
       <td className="px-5 py-4 text-right font-semibold tabular-nums text-ink sm:px-6">{formatRupiah(order.totalAmount)}</td>
-    </motion.tr>
+    </tr>
   )
 }

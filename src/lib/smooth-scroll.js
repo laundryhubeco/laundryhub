@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 
 import { useRouterState } from '@tanstack/react-router'
 import Lenis from 'lenis'
@@ -27,32 +27,31 @@ export function scrollToTop(immediate = true) {
 }
 
 /**
- * Inersia smooth-scrolling bergaya Framer dengan Lenis.
+ * Inersia smooth-scrolling untuk landing page saja.
  *
- * - Hanya aktif di klien dan menghormati `prefers-reduced-motion`.
- * - Otomatis kembali ke atas saat pathname berubah.
- * - Anchor `#id` di halaman yang sama digulir mulus dengan offset header.
+ * Halaman operasional `/app/*` memakai scroll native agar tabel dan daftar
+ * panjang tetap presisi. Lenis hanya aktif di klien, menghormati
+ * `prefers-reduced-motion`, dan langsung dibersihkan saat rute berpindah.
  */
 export function useSmoothScroll() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const firstRun = useRef(true)
+  const isLanding = pathname === '/'
 
   useEffect(() => {
+    if (!isLanding) return undefined
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    if (prefersReduced) {
-      activeLenis = null
-      return undefined
-    }
+    if (prefersReduced) return undefined
 
     const lenis = new Lenis({
-      duration: 1.1,
+      duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.5,
-      wheelMultiplier: 0.95,
+      touchMultiplier: 1.25,
+      wheelMultiplier: 0.9,
       autoRaf: false,
     })
 
@@ -75,7 +74,7 @@ export function useSmoothScroll() {
       const target = document.querySelector(hash)
       if (!target) return
       event.preventDefault()
-      lenis.scrollTo(target, { offset: -76, duration: 1.15 })
+      lenis.scrollTo(target, { offset: -76, duration: 1.05 })
       window.history.replaceState(window.history.state, '', hash)
     }
 
@@ -87,13 +86,9 @@ export function useSmoothScroll() {
       if (activeLenis === lenis) activeLenis = null
       lenis.destroy()
     }
-  }, [])
+  }, [isLanding])
 
   useEffect(() => {
-    if (firstRun.current) {
-      firstRun.current = false
-      return
-    }
     scrollToTop(true)
   }, [pathname])
 }

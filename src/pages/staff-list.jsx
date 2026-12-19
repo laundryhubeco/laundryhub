@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { motion } from 'framer-motion'
-import { Check, Copy, Mail, Phone, Plus, Search, ShieldCheck, UserRoundPlus } from 'lucide-react'
+import { Check, Copy, CircleCheck, CircleMinus, Mail, Phone, Plus, Search, ShieldCheck, UserRoundPlus } from 'lucide-react'
 
 import { createEmployeeByOwner, listStaff } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { errorMessage } from '@/lib/error-message'
 import { useToast } from '@/lib/toast-context'
-import { cardVariant, rowVariant, stagger } from '@/lib/motion'
 import {
   Badge,
   Button,
@@ -255,7 +253,7 @@ function StaffSection({ title, count, people, showEmpty = false }) {
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h2 id={`staff-${title}`} className="text-lg font-bold text-ink">{title}</h2>
-          <Badge size="compact" tone={title === 'Pemilik' ? 'brand' : 'neutral'}>{count} akun</Badge>
+          <span className="text-sm font-medium text-muted">{count} akun</span>
         </div>
         {title === 'Karyawan' ? <span className="text-sm text-muted">Akses operasional LaundryHub</span> : null}
       </div>
@@ -283,9 +281,9 @@ function StaffSection({ title, count, people, showEmpty = false }) {
                     <TableHeader>Bergabung</TableHeader>
                   </tr>
                 </thead>
-                <motion.tbody variants={stagger(0.04)} initial="hidden" animate="show" className="divide-y divide-line">
+                <tbody className="divide-y divide-line">
                   {people.map((person) => (
-                    <motion.tr key={person.id} variants={rowVariant} className="transition-colors hover:bg-canvas/70">
+                    <tr key={person.id} className="transition-colors hover:bg-canvas/70">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           <Avatar name={person.full_name} />
@@ -294,25 +292,30 @@ function StaffSection({ title, count, people, showEmpty = false }) {
                       </td>
                       <td className="px-4 py-3.5 text-sm text-ink">{person.email || 'Email tidak tersedia'}</td>
                       <td className="px-4 py-3.5 text-sm tabular-nums text-muted">{person.phone || '—'}</td>
-                      <td className="px-4 py-3.5"><Badge size="compact" tone={person.role === 'owner' ? 'brand' : 'neutral'}>{person.role === 'owner' ? 'Owner' : 'Karyawan'}</Badge></td>
-                      <td className="px-4 py-3.5"><Badge size="compact" tone={person.isActive ? 'success' : 'neutral'}>{person.isActive ? 'Aktif' : 'Nonaktif'}</Badge></td>
+                      <td className="px-4 py-3.5"><span className="text-sm text-ink">{person.role === 'owner' ? 'Owner' : 'Karyawan'}</span></td>
+                      <td className="px-4 py-3.5">
+                        <Badge
+                          size="compact"
+                          tone={person.isActive ? 'success' : 'neutral'}
+                          icon={person.isActive ? CircleCheck : CircleMinus}
+                        >
+                          {person.isActive ? 'Aktif' : 'Nonaktif'}
+                        </Badge>
+                      </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-sm text-muted">{formatDate(person.created_at)}</td>
-                    </motion.tr>
+                    </tr>
                   ))}
-                </motion.tbody>
+                </tbody>
               </table>
             </div>
           </div>
 
-          <motion.ul
+          <ul
             aria-label={`Daftar ${title.toLocaleLowerCase('id')}`}
-            variants={stagger(0.04)}
-            initial="hidden"
-            animate="show"
             className="grid gap-3 sm:grid-cols-2 md:hidden"
           >
             {people.map((person) => (
-              <motion.li key={person.id} variants={cardVariant} whileHover={{ y: -3 }} transition={{ duration: 0.18 }}>
+              <li key={person.id} className="h-full">
                 <Card className="h-full p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -322,16 +325,22 @@ function StaffSection({ title, count, people, showEmpty = false }) {
                         <p className="truncate text-sm text-muted">{person.email || 'Email tidak tersedia'}</p>
                       </div>
                     </div>
-                    <Badge size="compact" tone={person.isActive ? 'success' : 'neutral'}>{person.isActive ? 'Aktif' : 'Nonaktif'}</Badge>
+                    <Badge
+                      size="compact"
+                      tone={person.isActive ? 'success' : 'neutral'}
+                      icon={person.isActive ? CircleCheck : CircleMinus}
+                    >
+                      {person.isActive ? 'Aktif' : 'Nonaktif'}
+                    </Badge>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-sm text-muted">
                     {person.phone ? <span className="inline-flex items-center gap-1.5"><Phone aria-hidden="true" className="size-4" />{person.phone}</span> : null}
                     <span>Bergabung {formatDate(person.created_at)}</span>
                   </div>
                 </Card>
-              </motion.li>
+              </li>
             ))}
-          </motion.ul>
+          </ul>
         </>
       )}
     </section>
@@ -339,7 +348,7 @@ function StaffSection({ title, count, people, showEmpty = false }) {
 }
 
 function TableHeader({ children }) {
-  return <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-wide text-muted">{children}</th>
+  return <th scope="col" className="whitespace-nowrap px-4 py-3 text-xs font-semibold text-muted">{children}</th>
 }
 
 function Avatar({ name }) {
@@ -350,7 +359,7 @@ function Avatar({ name }) {
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join('') || '?'
-  return <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-container text-sm font-bold text-brand-on-container">{initials}</span>
+  return <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-brand/15 bg-brand-container text-sm font-bold text-brand-on-container">{initials}</span>
 }
 
 function Credential({ label, value }) {

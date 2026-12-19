@@ -2,13 +2,11 @@ import { useState } from 'react'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { motion } from 'framer-motion'
 import { CheckCircle2, Copy, KeyRound, UserPlus } from 'lucide-react'
 
 import { createCustomerByStaff } from '@/lib/api'
 import { useToast } from '@/lib/toast-context'
 import { errorMessage } from '@/lib/error-message'
-import { fadeUp } from '@/lib/motion'
 import {
   Button,
   Card,
@@ -72,7 +70,7 @@ export function NewCustomer() {
         onBack={() => navigate({ to: '/app/customers' })}
       />
 
-      <motion.div variants={fadeUp} initial="hidden" animate="show" className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-xl">
       <Card className="p-5 sm:p-6">
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Field label="Nama lengkap" htmlFor="customer-name" required error={errors.fullName}>
@@ -120,7 +118,7 @@ export function NewCustomer() {
           </Button>
         </form>
       </Card>
-      </motion.div>
+      </div>
 
       <Modal
         open={Boolean(result)}

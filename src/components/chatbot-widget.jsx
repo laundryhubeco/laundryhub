@@ -14,8 +14,53 @@ import {
 
 import { sendChatMessage } from '@/lib/api/chatbot.server-fns'
 import { errorMessage } from '@/lib/error-message'
+import { stateChange } from '@/lib/motion'
 
 const MAX_MESSAGE_LENGTH = 1000
+const PANEL_MAX_WIDTH = 390
+const PANEL_MAX_HEIGHT = 544
+const PANEL_MIN_MARGIN = 16
+const BUBBLE_GAP = 12
+const DRAG_THRESHOLD = 4
+const MOBILE_NAV_BREAKPOINT = 1024
+const BOTTOM_NAV_SELECTOR = '[data-mobile-bottom-nav]'
+
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), Math.max(min, max))
+}
+
+function getEdgeMargin() {
+  if (typeof window === 'undefined') return 24
+  return window.innerWidth >= 640 ? 24 : 16
+}
+
+// Area bawah yang ditempati bottom navigation (termasuk lingkaran terangkat dan jarak aman).
+function getBottomReserve() {
+  if (typeof window === 'undefined' || window.innerWidth >= MOBILE_NAV_BREAKPOINT) return 0
+  const nav = document.querySelector(BOTTOM_NAV_SELECTOR)
+  if (!nav) return 0
+  const rect = nav.getBoundingClientRect()
+  return rect.height > 0 ? Math.max(0, window.innerHeight - rect.top) : 0
+}
+
+// Panel diletakkan di sisi bubble yang punya ruang paling besar dan tidak menutupi bubble
+// maupun bottom navigation.
+function getPanelBox(rect) {
+  const vw = window.innerWidth
+  const bottomLimit = window.innerHeight - getBottomReserve()
+  const margin = PANEL_MIN_MARGIN
+  const width = Math.min(PANEL_MAX_WIDTH, vw - margin * 2)
+  const spaceAbove = rect.top - margin - BUBBLE_GAP
+  const spaceBelow = bottomLimit - rect.bottom - margin - BUBBLE_GAP
+  const placeAbove = spaceAbove >= spaceBelow
+  const available = Math.max(0, placeAbove ? spaceAbove : spaceBelow)
+  const height = Math.max(160, Math.min(PANEL_MAX_HEIGHT, available))
+  const left = clamp(rect.right - width, margin, Math.max(margin, vw - width - margin))
+  const top = placeAbove
+    ? Math.max(margin, rect.top - BUBBLE_GAP - height)
+    : Math.min(rect.bottom + BUBBLE_GAP, Math.max(margin, bottomLimit - margin - height))
+  return { left, top, width, height }
+}
 
 const WELCOME_MESSAGES = {
   customer:
@@ -45,6 +90,13 @@ export function ChatbotWidget({ role }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [errorInfo, setErrorInfo] = useState(null)
+  const [position, setPosition] = useState(null)
+  const [dragging, setDragging] = useState(false)
+  const [panelBox, setPanelBox] = useState(null)
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window === 'undefined' ? 0 : window.innerWidth,
+    height: typeof window === 'undefined' ? 0 : window.innerHeight,
+  }))
   const [messages, setMessages] = useState(() => [
     {
       id: 'welcome',
@@ -57,6 +109,9 @@ export function ChatbotWidget({ role }) {
   const reduceMotion = useReducedMotion()
   const scrollEndRef = useRef(null)
   const inputRef = useRef(null)
+  const bubbleRef = useRef(null)
+  const dragCleanupRef = useRef(null)
+  const suppressClickUntilRef = useRef(0)
   const nextIdRef = useRef(1)
 
   function createMessageId(prefix) {
@@ -76,11 +131,44 @@ export function ChatbotWidget({ role }) {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         setOpen(false)
+        bubbleRef.current?.focus()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [open])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const handleResize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight })
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  // Jaga bubble tetap di dalam viewport saat ukuran layar atau label tombol berubah.
+  useEffect(() => {
+    if (!position) return
+    const el = bubbleRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const margin = getEdgeMargin()
+    const x = clamp(position.x, margin, window.innerWidth - rect.width - margin)
+    const maxY = Math.max(margin, window.innerHeight - rect.height - margin - getBottomReserve())
+    const y = clamp(position.y, margin, maxY)
+    if (x !== position.x || y !== position.y) setPosition({ x, y })
+  }, [open, position, viewport.width, viewport.height])
+
+  // Panel mengikuti posisi bubble dan memilih sisi yang cukup untuk menampungnya.
+  useEffect(() => {
+    if (!open) return
+    const el = bubbleRef.current
+    if (!el) return
+    setPanelBox(getPanelBox(el.getBoundingClientRect()))
+  }, [open, position, viewport.width, viewport.height])
+
+  useEffect(() => () => dragCleanupRef.current?.(), [])
 
   if (!isAllowedRole) return null
 
@@ -136,7 +224,7 @@ export function ChatbotWidget({ role }) {
         setMessages((prev) => [
           ...prev,
           {
-            id: `assistant-${Date.now()}`,
+            id: createMessageId('assistant'),
             sender: 'assistant',
             text: response.reply,
             mode: response.mode,
@@ -154,18 +242,90 @@ export function ChatbotWidget({ role }) {
       })
   }
 
+  function handleToggle() {
+    if (Date.now() < suppressClickUntilRef.current) return
+    if (!open) {
+      const el = bubbleRef.current
+      if (el) setPanelBox(getPanelBox(el.getBoundingClientRect()))
+    }
+    setOpen((prev) => !prev)
+  }
+
+  function handlePointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    const el = bubbleRef.current
+    if (!el) return
+
+    dragCleanupRef.current?.()
+
+    const rect = el.getBoundingClientRect()
+    const startX = event.clientX
+    const startY = event.clientY
+    const originX = rect.left
+    const originY = rect.top
+    const pointerId = event.pointerId
+    let moved = false
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', handleMove)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
+      dragCleanupRef.current = null
+    }
+
+    const handleMove = (moveEvent) => {
+      if (moveEvent.pointerId !== pointerId) return
+      const dx = moveEvent.clientX - startX
+      const dy = moveEvent.clientY - startY
+      if (!moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return
+      moved = true
+      if (moveEvent.cancelable) moveEvent.preventDefault()
+      setDragging(true)
+      const margin = getEdgeMargin()
+      const maxX = Math.max(margin, window.innerWidth - rect.width - margin)
+      const maxY = Math.max(margin, window.innerHeight - rect.height - margin - getBottomReserve())
+      setPosition({
+        x: clamp(originX + dx, margin, maxX),
+        y: clamp(originY + dy, margin, maxY),
+      })
+    }
+
+    const finish = (finishEvent) => {
+      if (finishEvent.pointerId !== pointerId) return
+      cleanup()
+      setDragging(false)
+      if (moved) suppressClickUntilRef.current = Date.now() + 150
+    }
+
+    dragCleanupRef.current = cleanup
+    window.addEventListener('pointermove', handleMove)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
+  }
+
   return (
-    <div className="fixed bottom-4 right-4 z-40 sm:bottom-6 sm:right-6">
+    <>
       <AnimatePresence>
         {open ? (
           <motion.section
+            id="chatbot-panel"
             role="dialog"
             aria-label="LaundryHub Assistant"
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.97 }}
-            transition={{ duration: 0.18 }}
-            className="mb-3 flex h-[min(34rem,calc(100vh-6.5rem))] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-overlay sm:w-[390px]"
+            transition={stateChange}
+            style={
+              panelBox
+                ? {
+                    left: panelBox.left,
+                    top: panelBox.top,
+                    width: panelBox.width,
+                    height: panelBox.height,
+                  }
+                : { visibility: 'hidden' }
+            }
+            className="fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-overlay"
           >
             {/* Header */}
             <header className="flex items-center justify-between gap-3 border-b border-line bg-brand px-4 py-3 text-white">
@@ -314,23 +474,27 @@ export function ChatbotWidget({ role }) {
         ) : null}
       </AnimatePresence>
 
-      {/* Floating Toggle Button */}
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-label={open ? 'Tutup LaundryHub Assistant' : 'Buka LaundryHub Assistant'}
-          className="inline-flex h-12 items-center gap-2 rounded-full border border-brand-dark/25 bg-brand px-4 text-sm font-semibold text-white shadow-overlay transition-transform hover:-translate-y-0.5 hover:bg-brand-dark active:translate-y-0"
-        >
-          {open ? (
-            <X aria-hidden="true" className="size-5" />
-          ) : (
-            <MessageCircle aria-hidden="true" className="size-5" />
-          )}
-          <span className="hidden sm:inline">{open ? 'Tutup' : 'Tanya Asisten'}</span>
-        </button>
-      </div>
-    </div>
+      {/* Floating Toggle Button — dapat digeser agar tidak menutupi konten */}
+      <button
+        ref={bubbleRef}
+        type="button"
+        onPointerDown={handlePointerDown}
+        onClick={handleToggle}
+        aria-expanded={open}
+        aria-controls="chatbot-panel"
+        aria-label={open ? 'Tutup LaundryHub Assistant' : 'Buka LaundryHub Assistant'}
+        style={position ? { left: position.x, top: position.y } : undefined}
+        className={`fixed z-50 inline-flex h-12 touch-none select-none items-center gap-2 rounded-full border border-brand-dark/25 bg-brand px-4 text-sm font-semibold text-white shadow-overlay transition-colors hover:bg-brand-dark active:bg-brand-dark ${
+          dragging ? 'cursor-grabbing' : 'cursor-grab'
+        } ${position ? '' : 'bottom-[var(--mobile-nav-clearance)] right-4 sm:right-6 lg:bottom-6 lg:right-6'}`}
+      >
+        {open ? (
+          <X aria-hidden="true" className="size-5" />
+        ) : (
+          <MessageCircle aria-hidden="true" className="size-5" />
+        )}
+        <span className="hidden sm:inline">{open ? 'Tutup' : 'Tanya Asisten'}</span>
+      </button>
+    </>
   )
 }

@@ -9,12 +9,14 @@ import {
   Check,
   CheckCircle2,
   Circle,
-  Clock3,
   CreditCard,
   Inbox,
   Loader2,
   RefreshCw,
   Search,
+  Shirt,
+  WashingMachine,
+  Wind,
   X,
 } from 'lucide-react'
 
@@ -23,7 +25,7 @@ import {
   PAYMENT_METHOD_LABELS,
 } from '@/lib/constants'
 import { formatDateTime } from '@/lib/format'
-import { backdropVariants, modalVariants, rowVariant, spring, stagger } from '@/lib/motion'
+import { backdropVariants, modalVariants, stateChange } from '@/lib/motion'
 import { pauseSmoothScroll, resumeSmoothScroll } from '@/lib/smooth-scroll'
 import { AnimatedNumber } from '@/components/animated-number'
 
@@ -251,10 +253,10 @@ export function SectionTitle({ children, action }) {
 
 export function StatCard({ label, value, icon: Icon, tone = 'brand', hint, format = 'number' }) {
   const tones = {
-    brand: 'bg-brand-container text-brand-on-container',
-    success: 'bg-success-container text-success-on-container',
-    warning: 'bg-warning-container text-warning-on-container',
-    info: 'bg-info-container text-info-on-container',
+    brand: 'border border-brand/15 bg-brand-container text-brand-on-container',
+    success: 'border border-success/20 bg-success-container text-success-on-container',
+    warning: 'border border-warning/20 bg-warning-container text-warning-on-container',
+    info: 'border border-info/20 bg-info-container text-info-on-container',
   }
   return (
     <Card className="p-4 sm:p-5">
@@ -276,26 +278,33 @@ export function StatCard({ label, value, icon: Icon, tone = 'brand', hint, forma
 
 export function Badge({ tone = 'neutral', icon: Icon, children, className, size = 'default' }) {
   const tones = {
-    neutral: 'bg-surface-subtle text-ink border-line',
-    brand: 'bg-brand-container text-brand-on-container border-brand/20',
-    success: 'bg-success-container text-success-on-container border-success/20',
-    warning: 'bg-warning-container text-warning-on-container border-warning/20',
-    danger: 'bg-danger-container text-danger-on-container border-danger/20',
-    info: 'bg-info-container text-info-on-container border-info/20',
-    washing: 'bg-status-washing-container text-status-washing-on-container border-status-washing/20',
-    ironing: 'bg-status-ironing-container text-status-ironing-on-container border-status-ironing/20',
+    neutral: 'bg-surface-subtle text-ink',
+    brand: 'bg-brand-container text-brand-on-container',
+    success: 'bg-success-container text-success-on-container',
+    warning: 'bg-warning-container text-warning-on-container',
+    danger: 'bg-danger-container text-danger-on-container',
+    info: 'bg-info-container text-info-on-container',
+    washing: 'bg-status-washing-container text-status-washing-on-container',
+    ironing: 'bg-status-ironing-container text-status-ironing-on-container',
   }
   return (
     <span
       className={cx(
+        'inline-flex items-center whitespace-nowrap font-semibold',
         size === 'compact'
-          ? 'inline-flex min-h-6 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold'
-          : 'inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold sm:text-sm',
+          ? 'min-h-5 gap-1 rounded-[5px] px-1.5 py-0.5 text-[11px] leading-4'
+          : 'min-h-6 gap-1.5 rounded-md px-2 py-0.5 text-xs leading-4',
         tones[tone],
         className,
       )}
     >
-      {Icon ? <Icon aria-hidden="true" className={size === 'compact' ? 'size-3.5' : 'size-4'} /> : null}
+      {Icon ? (
+        <Icon
+          aria-hidden="true"
+          strokeWidth={2.25}
+          className={size === 'compact' ? 'size-3 shrink-0' : 'size-3.5 shrink-0'}
+        />
+      ) : null}
       {children}
     </span>
   )
@@ -311,9 +320,9 @@ const STATUS_TONES = {
 
 const STATUS_ICONS = {
   received: Inbox,
-  washing: Clock3,
-  drying: Clock3,
-  ironing: Clock3,
+  washing: WashingMachine,
+  drying: Wind,
+  ironing: Shirt,
   completed: CheckCircle2,
 }
 
@@ -382,8 +391,8 @@ export function ErrorState({ message = 'Gagal memuat data.', onRetry }) {
 export function EmptyState({ title, description, icon: Icon = Inbox, action }) {
   return (
     <Card className="p-8 text-center">
-      <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-container text-brand-on-container">
-        <Icon aria-hidden="true" className="size-7" />
+      <span className="mx-auto grid size-12 place-items-center rounded-xl border border-brand/15 bg-brand-container text-brand-on-container">
+        <Icon aria-hidden="true" className="size-6" />
       </span>
       <h2 className="mt-4 text-lg font-bold text-ink">{title}</h2>
       {description ? <p className="mx-auto mt-1 max-w-md text-sm text-muted">{description}</p> : null}
@@ -429,11 +438,10 @@ export function SegmentedTabs({ tabs, value, onChange, label = 'Pilih bagian' })
       {tabs.map((tab) => {
         const active = value === tab.value
         return (
-          <motion.button
+          <button
             key={tab.value}
             type="button"
             aria-pressed={active}
-            whileTap={{ scale: 0.98 }}
             onClick={() => onChange(tab.value)}
             className={cx(
               'relative min-h-11 flex-1 rounded-lg px-3 text-sm font-semibold transition-colors',
@@ -444,11 +452,11 @@ export function SegmentedTabs({ tabs, value, onChange, label = 'Pilih bagian' })
               <motion.span
                 layoutId={indicatorId}
                 className="absolute inset-0 rounded-lg bg-surface shadow-card"
-                transition={spring}
+                transition={stateChange}
               />
             ) : null}
             <span className="relative z-10">{tab.label}</span>
-          </motion.button>
+          </button>
         )
       })}
     </div>
@@ -581,12 +589,12 @@ export function Modal({ open, onClose, title, children, footer, dismissible = tr
 
 export function Timeline({ items }) {
   return (
-    <motion.ol variants={stagger(0.05)} initial="hidden" animate="show" className="space-y-0">
+    <ol className="space-y-0">
       {items.map((item, index) => {
         const isLast = index === items.length - 1
         const Icon = item.done ? Check : Circle
         return (
-          <motion.li key={`${item.status}-${index}`} variants={rowVariant} className="relative flex gap-3 pb-5 last:pb-0">
+          <li key={`${item.status}-${index}`} className="relative flex gap-3 pb-5 last:pb-0">
             {!isLast ? (
               <span aria-hidden="true" className="absolute left-[15px] top-8 h-full w-0.5 bg-line" />
             ) : null}
@@ -609,10 +617,10 @@ export function Timeline({ items }) {
               {item.time ? <p className="text-sm text-muted">{formatDateTime(item.time)}</p> : null}
               {item.note ? <p className="mt-0.5 text-sm text-muted">{item.note}</p> : null}
             </div>
-          </motion.li>
+          </li>
         )
       })}
-    </motion.ol>
+    </ol>
   )
 }
 
@@ -627,40 +635,84 @@ export function KeyValue({ label, value, strong = false }) {
   )
 }
 
+const STEP_TONES = {
+  received: {
+    active: 'border-brand/30 bg-brand-container text-brand-on-container ring-brand/15',
+    label: 'text-brand-on-container',
+  },
+  washing: {
+    active: 'border-status-washing/30 bg-status-washing-container text-status-washing-on-container ring-status-washing/15',
+    label: 'text-status-washing-on-container',
+  },
+  drying: {
+    active: 'border-warning/30 bg-warning-container text-warning-on-container ring-warning/15',
+    label: 'text-warning-on-container',
+  },
+  ironing: {
+    active: 'border-status-ironing/30 bg-status-ironing-container text-status-ironing-on-container ring-status-ironing/15',
+    label: 'text-status-ironing-on-container',
+  },
+  completed: {
+    active: 'border-success/30 bg-success-container text-success-on-container ring-success/15',
+    label: 'text-success-on-container',
+  },
+}
+
 export function StatusSteps({ current }) {
   const order = ['received', 'washing', 'drying', 'ironing', 'completed']
+  const shortLabels = {
+    received: 'Diterima',
+    washing: 'Dicuci',
+    drying: 'Kering',
+    ironing: 'Setrika',
+    completed: 'Selesai',
+  }
   const currentIndex = order.indexOf(current)
+  const progress = currentIndex < 0 ? 0 : currentIndex / (order.length - 1)
   return (
-    <ol className="grid grid-cols-5 gap-1 sm:gap-2" aria-label="Progres pengerjaan">
-      {order.map((status, index) => {
-        const done = index < currentIndex
-        const active = index === currentIndex
-        return (
-          <li key={status} className="flex min-w-0 flex-col items-center gap-1 text-center">
-            <motion.span
-              aria-current={active ? 'step' : undefined}
-              animate={{ scale: active ? 1.08 : 1 }}
-              transition={spring}
-              className={cx(
-                'grid size-8 place-items-center rounded-full text-xs font-bold',
-                done && 'bg-success text-white',
-                active && 'bg-brand text-white ring-4 ring-brand/15',
-                !done && !active && 'bg-canvas text-muted',
-              )}
-            >
-              {done ? <Check aria-hidden="true" className="size-4" /> : index + 1}
-            </motion.span>
-            <span
-              className={cx(
-                'text-[11px] font-semibold leading-tight sm:text-xs',
-                active ? 'text-brand' : 'text-muted',
-              )}
-            >
-              {ORDER_STATUS_LABELS[status]}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
+    <div className="relative">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[10%] right-[10%] top-4 h-0.5 -translate-y-1/2 overflow-hidden rounded-full bg-line"
+      >
+        <motion.span
+          className="block h-full origin-left rounded-full bg-brand"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: progress }}
+          transition={stateChange}
+        />
+      </div>
+      <ol className="relative grid grid-cols-5 gap-1 sm:gap-2" aria-label="Progres pengerjaan">
+        {order.map((status, index) => {
+          const done = index < currentIndex
+          const active = index === currentIndex
+          const tone = STEP_TONES[status] ?? STEP_TONES.received
+          return (
+            <li key={status} className="flex min-w-0 flex-col items-center gap-1 text-center">
+              <span
+                aria-current={active ? 'step' : undefined}
+                className={cx(
+                  'grid size-8 place-items-center rounded-full border text-xs font-bold transition-colors',
+                  done && 'border-success bg-success text-white',
+                  active && `ring-4 ${tone.active}`,
+                  !done && !active && 'border-line bg-surface text-muted',
+                )}
+              >
+                {done ? <Check aria-hidden="true" className="size-4" /> : index + 1}
+              </span>
+              <span
+                className={cx(
+                  'text-[11px] font-semibold leading-tight sm:text-xs',
+                  active ? `font-bold ${tone.label}` : done ? 'text-ink' : 'text-muted',
+                )}
+              >
+                <span className="sm:hidden">{shortLabels[status]}</span>
+                <span className="hidden sm:inline">{ORDER_STATUS_LABELS[status]}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }

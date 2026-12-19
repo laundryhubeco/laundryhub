@@ -3,14 +3,22 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, CheckCircle2, Plus, Save, Trash2, UserPlus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Plus, Save, Trash2, UserPlus } from 'lucide-react'
 
 import { createOrder, listCustomers, listServices } from '@/lib/api'
 import { formatDateTime, fromDateTimeLocalValue } from '@/lib/format'
-import { formatRupiah, roundMoney } from '@/lib/money'
-import { spring, stepVariants } from '@/lib/motion'
+import { formatRupiah } from '@/lib/money'
+import {
+  addOrderItem,
+  calculateOrderItemsTotal,
+  formatQuantity,
+  orderItemLineTotal,
+  validateOrderItems,
+} from '@/lib/order-items'
+import { stateChange, stepVariants } from '@/lib/motion'
 import { useToast } from '@/lib/toast-context'
 import { errorMessage } from '@/lib/error-message'
+import { ServicePrice, ServiceUnitTile } from '@/components/service-ui'
 import {
   Button,
   ButtonLink,
@@ -56,6 +64,8 @@ export function NewOrder() {
   const [estimatedCompletedAt, setEstimatedCompletedAt] = useState('')
   const [notes, setNotes] = useState('')
   const [stepError, setStepError] = useState('')
+  const [serviceError, setServiceError] = useState('')
+  const [quantityError, setQuantityError] = useState('')
 
   const customersQuery = useQuery({
     queryKey: ['customers'],
@@ -75,51 +85,54 @@ export function NewOrder() {
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ['orders'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-      toast.success('Pesanan berhasil dibuat')
+      toast.success(`Pesanan ${order.orderCode} berhasil dibuat.`)
       navigate({ to: '/app/orders/$orderId', params: { orderId: order.id } })
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
 
+  const selectedService = services.find((item) => item.id === serviceId) ?? null
+
   const addItem = () => {
     const service = services.find((item) => item.id === serviceId)
-    const amount = Number(quantity)
-    if (!service || !Number.isFinite(amount) || amount <= 0) {
-      setStepError('Pilih layanan dan masukkan jumlah yang lebih besar dari nol.')
+    if (!service) {
+      setServiceError('Pilih layanan terlebih dahulu.')
+      document.getElementById('order-service')?.focus()
       return
     }
-    if (amount > 100000) {
-      setStepError('Jumlah layanan maksimal 100.000.')
-      return
-    }
-    setItems((current) => {
-      const existingIndex = current.findIndex((item) => item.serviceId === service.id)
-      if (existingIndex === -1) {
-        return [
-          ...current,
-          {
-            serviceId: service.id,
-            serviceName: service.name,
-            unit: service.unit,
-            unitPrice: service.price,
-            quantity: roundMoney(amount),
-          },
-        ]
-      }
-      return current.map((item, index) =>
-        index === existingIndex
-          ? { ...item, quantity: roundMoney(item.quantity + amount) }
-          : item,
-      )
+
+    const result = addOrderItem(items, {
+      serviceId: service.id,
+      serviceName: service.name,
+      unit: service.unit,
+      unitPrice: service.price,
+      quantity,
     })
+    if (!result.ok) {
+      if (result.field === 'service') {
+        setServiceError(result.error)
+        document.getElementById('order-service')?.focus()
+      } else {
+        setQuantityError(result.error)
+        document.getElementById('order-quantity')?.focus()
+      }
+      return
+    }
+
+    setItems(result.items)
     setServiceId('')
     setQuantity('')
+    setServiceError('')
+    setQuantityError('')
     setStepError('')
   }
 
-  const total = roundMoney(
-    items.reduce((sum, item) => sum + roundMoney(item.quantity * item.unitPrice), 0),
-  )
+  const removeItem = (serviceIdToRemove) => {
+    setItems((current) => current.filter((item) => item.serviceId !== serviceIdToRemove))
+    setStepError('')
+  }
+
+  const total = calculateOrderItemsTotal(items)
 
   const predictionItems = items.map((item) => ({
     service_name: item.serviceName,
@@ -161,10 +174,11 @@ export function NewOrder() {
   const next = () => {
     if (step === 0 && !customerId) {
       setStepError('Pilih pelanggan sebelum melanjutkan.')
+      document.getElementById('order-customer')?.focus()
       return
     }
-    if (step === 1 && (serviceId || quantity)) {
-      setStepError('Klik "Tambah" untuk memasukkan layanan yang dipilih, atau kosongkan pilihan.')
+    if (step === 1 && (serviceId || quantity.trim())) {
+      setStepError('Layanan yang dipilih belum ditambahkan. Klik Tambah item atau kosongkan pilihan.')
       return
     }
     if (step === 1 && items.length === 0) {
@@ -176,9 +190,19 @@ export function NewOrder() {
   }
 
   const submit = () => {
+    if (mutation.isPending) return
+    const validation = validateOrderItems(items)
+    if (!validation.valid) {
+      setStepError(validation.error)
+      return
+    }
+
     mutation.mutate({
       customerId,
-      items: items.map((item) => ({ serviceId: item.serviceId, quantity: item.quantity })),
+      items: items.map((item, index) => ({
+        serviceId: item.serviceId,
+        quantity: validation.quantities[index],
+      })),
       estimatedCompletedAt: fromDateTimeLocalValue(estimatedCompletedAt),
       notes: notes || null,
     })
@@ -193,28 +217,47 @@ export function NewOrder() {
         onBack={() => navigate({ to: '/app/orders' })}
       />
 
-      <ol className="mb-6 grid grid-cols-3 gap-2" aria-label="Langkah pembuatan pesanan">
-        {STEPS.map((label, index) => (
-          <li key={label} className="flex flex-col items-center gap-1 text-center">
-            <motion.span
-              aria-current={index === step ? 'step' : undefined}
-              animate={{ scale: index === step ? 1.08 : 1 }}
-              transition={spring}
-              className={`grid size-8 place-items-center rounded-full text-sm font-bold ${
-                index <= step ? 'bg-brand text-white' : 'bg-canvas text-muted'
-              }`}
-            >
-              {index + 1}
-            </motion.span>
-            <span className={`text-xs font-semibold ${index <= step ? 'text-ink' : 'text-muted'}`}>
-              {label}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <div className="relative mb-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-[16.67%] right-[16.67%] top-4 h-0.5 -translate-y-1/2 overflow-hidden rounded-full bg-line"
+        >
+          <motion.span
+            className="block h-full origin-left rounded-full bg-brand"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: step / (STEPS.length - 1) }}
+            transition={stateChange}
+          />
+        </div>
+        <ol className="relative grid grid-cols-3 gap-2" aria-label="Langkah pembuatan pesanan">
+          {STEPS.map((label, index) => {
+            const done = index < step
+            const active = index === step
+            return (
+              <li key={label} className="flex flex-col items-center gap-1 text-center">
+                <span
+                  aria-current={active ? 'step' : undefined}
+                  className={`grid size-8 place-items-center rounded-full border text-sm font-bold transition-colors ${
+                    done
+                      ? 'border-success bg-success text-white'
+                      : active
+                        ? 'border-brand bg-brand text-white ring-4 ring-brand/15'
+                        : 'border-line bg-surface text-muted'
+                  }`}
+                >
+                  {done ? <Check aria-hidden="true" className="size-4" /> : index + 1}
+                </span>
+                <span className={`text-xs font-semibold ${done || active ? 'text-ink' : 'text-muted'}`}>
+                  {label}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className="space-y-4 xl:col-span-2">
           <AnimatePresence mode="wait" initial={false}>
           {step === 0 ? (
             <motion.div
@@ -282,20 +325,24 @@ export function NewOrder() {
             <Card className="p-5">
               <SectionTitle>Tambah layanan</SectionTitle>
               {servicesQuery.isLoading ? (
-                <LoadingState cards={2} />
+                <LoadingState label="Memuat daftar layanan..." cards={2} />
               ) : servicesQuery.isError ? (
-                <ErrorState message="Gagal memuat layanan." onRetry={() => servicesQuery.refetch()} />
+                <ErrorState message="Gagal memuat daftar layanan." onRetry={() => servicesQuery.refetch()} />
               ) : services.length === 0 ? (
-                <EmptyState title="Belum ada layanan" description="Hubungi owner untuk menambah layanan." />
+                <EmptyState
+                  title="Belum ada layanan aktif"
+                  description="Owner belum menambahkan layanan aktif. Hubungi owner untuk menambahkannya."
+                />
               ) : (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                  <div className="flex-1">
-                    <Field label="Layanan" htmlFor="order-service">
+                <div className="space-y-4">
+                  <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_10rem_auto] md:items-start">
+                    <Field label="Layanan" htmlFor="order-service" required error={serviceError}>
                       <Select
                         id="order-service"
                         value={serviceId}
                         onChange={(event) => {
                           setServiceId(event.target.value)
+                          setServiceError('')
                           setStepError('')
                         }}
                         placeholder="Pilih layanan"
@@ -305,69 +352,144 @@ export function NewOrder() {
                         }))}
                       />
                     </Field>
-                  </div>
-                  <div className="sm:w-28">
-                    <Field label="Jumlah" htmlFor="order-quantity">
+                    <Field label="Jumlah" htmlFor="order-quantity" required error={quantityError}>
                       <Input
                         id="order-quantity"
                         type="number"
+                        inputMode="decimal"
                         min="0.01"
                         max="100000"
                         step="0.01"
                         value={quantity}
                         onChange={(event) => {
                           setQuantity(event.target.value)
+                          setQuantityError('')
                           setStepError('')
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault()
+                            addItem()
+                          }
                         }}
                         placeholder="0"
                       />
                     </Field>
+                    <Button
+                      variant="secondary"
+                      icon={Plus}
+                      className="w-full md:mt-[26px] md:w-auto"
+                      onClick={addItem}
+                    >
+                      Tambah item
+                    </Button>
                   </div>
-                  <Button variant="secondary" icon={Plus} onClick={addItem}>
-                    Tambah
-                  </Button>
+
+                  {selectedService ? (
+                    <motion.div
+                      key={selectedService.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={stateChange}
+                      className="rounded-lg border border-line bg-canvas p-3"
+                    >
+                      <div className="flex items-start gap-3">
+                        <ServiceUnitTile unit={selectedService.unit} size="md" />
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-semibold text-ink">{selectedService.name}</p>
+                          <p className="mt-0.5 line-clamp-2 text-sm leading-5 text-muted">
+                            {selectedService.description || 'Belum ada keterangan layanan.'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-line pt-2.5">
+                        <span className="text-xs font-medium text-muted">Tarif satuan</span>
+                        <ServicePrice
+                          price={selectedService.price}
+                          unit={selectedService.unit}
+                          size="sm"
+                        />
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <p className="text-sm text-muted">
+                      Pilih layanan untuk melihat keterangan dan tarif per satuan.
+                    </p>
+                  )}
                 </div>
               )}
 
-              <div className="mt-5">
+              <div className="mt-5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-ink">Item pesanan</h3>
+                  {items.length > 0 ? (
+                    <p className="text-sm text-muted">
+                      {items.length} layanan <span aria-hidden="true">·</span> Total{' '}
+                      <span className="font-bold tabular-nums text-ink">{formatRupiah(total)}</span>
+                    </p>
+                  ) : null}
+                </div>
                 {items.length === 0 ? (
                   <p className="rounded-lg border border-line bg-canvas p-4 text-center text-sm text-muted">
-                    Belum ada layanan ditambahkan.
+                    {servicesQuery.isLoading
+                      ? 'Sedang memuat daftar layanan...'
+                      : servicesQuery.isError || services.length === 0
+                        ? 'Belum ada layanan aktif yang dapat ditambahkan. Minta owner menambahkan layanan lebih dulu.'
+                        : 'Belum ada layanan. Pilih layanan, isi jumlah, lalu klik Tambah item.'}
                   </p>
                 ) : (
-                  <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
-                    <AnimatePresence initial={false}>
-                    {items.map((item, index) => (
-                      <motion.li
-                        key={item.serviceId}
-                        layout
-                        initial={{ opacity: 0, y: -6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
-                        transition={{ duration: 0.18 }}
-                        className="flex flex-wrap items-center justify-between gap-2 p-3"
-                      >
-                        <div>
-                          <p className="font-semibold text-ink">{item.serviceName}</p>
-                          <p className="text-sm text-muted">
-                            {item.quantity} {item.unit} × {formatRupiah(item.unitPrice)}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <p className="font-bold text-ink">{formatRupiah(roundMoney(item.quantity * item.unitPrice))}</p>
-                          <Button
-                            variant="ghost"
-                            icon={Trash2}
-                            aria-label={`Hapus ${item.serviceName}`}
-                            onClick={() => setItems((current) => current.filter((_, i) => i !== index))}
-                          />
-                        </div>
-                      </motion.li>
-                    ))}
+                  <motion.ul
+                    layout
+                    className="divide-y divide-line overflow-hidden rounded-lg border border-line"
+                  >
+                    <AnimatePresence>
+                      {items.map((item) => (
+                        <motion.li
+                          key={item.serviceId}
+                          layout
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: -12 }}
+                          transition={stateChange}
+                          className="flex flex-wrap items-center justify-between gap-2 p-3"
+                        >
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <ServiceUnitTile unit={item.unit} size="sm" />
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words font-semibold text-ink">{item.serviceName}</p>
+                              <p className="mt-0.5 text-sm text-muted">
+                                {formatQuantity(item.quantity)} {item.unit} ×{' '}
+                                {formatRupiah(item.unitPrice)}/{item.unit}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <p className="font-bold tabular-nums text-ink">
+                              {formatRupiah(orderItemLineTotal(item))}
+                            </p>
+                            <Button
+                              variant="ghost"
+                              icon={Trash2}
+                              aria-label={`Hapus ${item.serviceName}`}
+                              onClick={() => removeItem(item.serviceId)}
+                            />
+                          </div>
+                        </motion.li>
+                      ))}
                     </AnimatePresence>
-                  </ul>
+                  </motion.ul>
                 )}
-                {stepError ? <p role="alert" className="mt-2 text-sm font-medium text-danger">{stepError}</p> : null}
+                {stepError ? (
+                  <motion.p
+                    role="alert"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={stateChange}
+                    className="text-sm font-medium text-danger"
+                  >
+                    {stepError}
+                  </motion.p>
+                ) : null}
               </div>
 
               <div className="mt-5 space-y-4 border-t border-line pt-5">
@@ -410,7 +532,7 @@ export function NewOrder() {
                         </div>
                       ) : completionTimeQuery.data ? (
                         <div className="mt-2">
-                          <p className="text-2xl font-bold text-brand">
+                          <p className="mt-1 text-xl font-bold tracking-tight text-ink">
                             Sekitar{' '}
                             {Math.round(
                               completionTimeQuery.data.predicted_hours,
@@ -516,20 +638,30 @@ export function NewOrder() {
               </dl>
               <div className="mt-4 border-t border-line pt-4">
                 <ul className="divide-y divide-line">
-                  {items.map((item, index) => (
-                    <li key={`${item.serviceId}-${index}`} className="flex items-center justify-between gap-3 py-2">
-                      <span className="text-sm text-ink">
-                        {item.quantity} {item.unit} · {item.serviceName}
-                      </span>
-                      <span className="font-semibold text-ink">
-                        {formatRupiah(roundMoney(item.quantity * item.unitPrice))}
-                      </span>
+                  {items.map((item) => (
+                    <li key={item.serviceId} className="flex flex-wrap items-start justify-between gap-2 py-2.5">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <ServiceUnitTile unit={item.unit} size="sm" />
+                        <div className="min-w-0">
+                          <p className="break-words text-sm font-semibold text-ink">{item.serviceName}</p>
+                          <p className="mt-0.5 text-sm text-muted">
+                            {formatQuantity(item.quantity)} {item.unit} × {formatRupiah(item.unitPrice)}/{item.unit}
+                          </p>
+                        </div>
+                      </div>
+                      <p className="shrink-0 text-sm font-bold tabular-nums text-ink">
+                        {formatRupiah(orderItemLineTotal(item))}
+                      </p>
                     </li>
                   ))}
                 </ul>
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-brand/20 bg-brand-container px-3 py-3">
+                  <p className="font-semibold text-brand-on-container">Total pesanan</p>
+                  <p className="text-lg font-bold tabular-nums text-brand-on-container">{formatRupiah(total)}</p>
+                </div>
               </div>
               {notes ? (
-                <p className="mt-4 rounded-lg bg-canvas p-3 text-sm text-muted">Catatan: {notes}</p>
+                <p className="mt-4 break-words rounded-lg bg-canvas p-3 text-sm text-muted">Catatan: {notes}</p>
               ) : null}
             </Card>
             </motion.div>
@@ -561,7 +693,7 @@ export function NewOrder() {
           </div>
         </div>
 
-        <Card className="h-fit p-5 lg:sticky lg:top-24">
+        <Card className="h-fit p-5 xl:sticky xl:top-24">
           <SectionTitle>Ringkasan</SectionTitle>
           <dl>
             <KeyValue label="Pelanggan" value={customers.find((c) => c.id === customerId)?.full_name ?? 'Belum dipilih'} />

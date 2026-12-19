@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth-context'
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from '@/lib/constants'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatRupiah } from '@/lib/money'
-import { popVariants, rowVariant, spring, stagger } from '@/lib/motion'
+import { popVariants, stateChange } from '@/lib/motion'
 import {
   Button,
   ButtonLink,
@@ -224,13 +224,13 @@ export function OrdersList() {
               {isStaff ? (
                 <OrdersDataView orders={orders} showCustomer />
               ) : (
-                <motion.div variants={stagger(0.05)} initial="hidden" animate="show" className="space-y-3">
+                <div className="space-y-3">
                   {orders.map((order) => (
-                    <motion.div key={order.id} variants={rowVariant} whileHover={{ y: -2 }} transition={{ duration: 0.18 }}>
+                    <div key={order.id}>
                       <OrderCard order={order} showCustomer={false} />
-                    </motion.div>
+                    </div>
                   ))}
-                </motion.div>
+                </div>
               )}
             </div>
           )}
@@ -408,28 +408,28 @@ function OrdersDataView({ orders, showCustomer }) {
               <TableHeader align="right">Total</TableHeader>
             </tr>
           </thead>
-          <motion.tbody variants={stagger(0.035)} initial="hidden" animate="show" className="divide-y divide-line">
+          <tbody className="divide-y divide-line">
             {orders.map((order) => (
               <OrderTableRow key={order.id} order={order} showCustomer={showCustomer} />
             ))}
-          </motion.tbody>
+          </tbody>
         </table>
       </div>
 
-      <motion.div variants={stagger(0.035)} initial="hidden" animate="show" className="divide-y divide-line lg:hidden">
+      <div className="divide-y divide-line lg:hidden">
         {orders.map((order) => (
-          <motion.div key={order.id} variants={rowVariant}>
+          <div key={order.id}>
             <OrderMobileCard order={order} showCustomer={showCustomer} />
-          </motion.div>
+          </div>
         ))}
-      </motion.div>
+      </div>
     </Card>
   )
 }
 
 function TableHeader({ children, align = 'left' }) {
   return (
-    <th scope="col" className={`whitespace-nowrap px-4 py-3 ${align === 'right' ? 'text-right' : 'text-left'} text-xs font-bold uppercase tracking-wide text-muted`}>
+    <th scope="col" className={`whitespace-nowrap px-4 py-3 ${align === 'right' ? 'text-right' : 'text-left'} text-xs font-semibold text-muted`}>
       {children}
     </th>
   )
@@ -437,7 +437,7 @@ function TableHeader({ children, align = 'left' }) {
 
 function OrderTableRow({ order, showCustomer }) {
   return (
-    <motion.tr variants={rowVariant} className="transition-colors hover:bg-canvas">
+    <tr className="transition-colors hover:bg-canvas">
       <td className="px-4 py-4">
         <Link to="/app/orders/$orderId" params={{ orderId: order.id }} className="font-mono text-xs font-semibold text-brand hover:underline">
           {order.orderCode}
@@ -449,7 +449,7 @@ function OrderTableRow({ order, showCustomer }) {
       <td className="whitespace-nowrap px-4 py-4"><StatusBadge status={order.status} size="compact" /></td>
       <td className="whitespace-nowrap px-4 py-4"><PaymentBadge status={order.paymentStatus} size="compact" /></td>
       <td className="whitespace-nowrap px-4 py-4 text-right text-sm font-semibold tabular-nums text-ink">{formatRupiah(order.totalAmount)}</td>
-    </motion.tr>
+    </tr>
   )
 }
 
@@ -550,8 +550,8 @@ function Pagination({ page, totalPages, total, pageSize, loading, onPageChange, 
                 <motion.span
                   layoutId={`pagination-active-${scope}`}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-lg bg-brand-container shadow-[inset_0_1px_0_rgba(255,255,255,0.55)]"
-                  transition={reduceMotion ? { duration: 0 } : spring}
+                  className="absolute inset-0 rounded-lg bg-brand-container"
+                  transition={reduceMotion ? { duration: 0 } : stateChange}
                 />
               ) : null}
               <span className="relative z-10">{item}</span>

@@ -15,10 +15,10 @@ export function ChartEmpty({ message }) {
 
 export function ChartSkeleton() {
   return (
-    <Card className="p-5 sm:p-6" aria-hidden="true">
+    <Card className="min-w-0 p-5 sm:p-6" aria-hidden="true">
       <div className="mb-5 flex items-start justify-between gap-3 border-b border-line pb-3">
-        <span className="h-6 w-40 rounded bg-surface-subtle" />
-        <span className="h-5 w-32 rounded bg-surface-subtle" />
+        <span className="h-6 w-2/5 max-w-40 rounded bg-surface-subtle" />
+        <span className="h-5 w-1/4 max-w-32 rounded bg-surface-subtle" />
       </div>
       <div className="h-64 rounded-lg bg-surface-subtle/60" />
     </Card>

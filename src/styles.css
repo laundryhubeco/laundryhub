@@ -19,6 +19,10 @@
   --color-brand-dark: #1d4ed8;
   --color-brand-container: #dbeafe;
   --color-brand-on-container: #1e3a8a;
+  /* Aksen biru sekunder untuk hover ikon, kartu identitas, dan label grup sidebar. */
+  --color-brand-accent: #0284c7;
+  --color-brand-accent-container: #e0f2fe;
+  --color-brand-accent-on-container: #075985;
   --color-success: #16a34a;
   --color-success-container: #dcfce7;
   --color-success-on-container: #166534;
@@ -45,6 +49,25 @@
   --radius-card: 10px;
   --shadow-card: none;
   --shadow-overlay: 0 16px 40px rgba(15, 23, 42, 0.16);
+  /* Bayangan tipis khusus bottom navigation mengapung (lihat DESIGN.md §4). */
+  --shadow-nav: 0 10px 30px rgba(15, 23, 42, 0.1);
+}
+
+:root {
+  --mobile-nav-height: 4rem;
+  --mobile-nav-lift: 1.25rem;
+  --mobile-nav-offset: max(12px, env(safe-area-inset-bottom));
+  /* Tinggi bar + offset bawah + lingkaran aktif yang terangkat + jarak aman 12px. */
+  --mobile-nav-clearance: calc(
+    var(--mobile-nav-height) + var(--mobile-nav-offset) + var(--mobile-nav-lift) + 12px
+  );
+}
+
+/* Properti terdaftar agar notch dapat bergeser halus mengikuti tab aktif. */
+@property --nav-x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
 }
 
 * {
@@ -144,6 +167,17 @@ img {
   transform: rotate(180deg);
 }
 
+/* Bottom navigation mobile/tablet: bayangan mengikuti bentuk notch, bukan kotak. */
+.mobile-nav-shadow {
+  filter: drop-shadow(var(--shadow-nav));
+}
+
+.mobile-nav-bar {
+  transition: --nav-x 320ms cubic-bezier(0.65, 0, 0.35, 1);
+  -webkit-mask-image: radial-gradient(circle 30px at var(--nav-x) 6px, transparent 28.75px, #000 30px);
+  mask-image: radial-gradient(circle 30px at var(--nav-x) 6px, transparent 28.75px, #000 30px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -152,5 +186,9 @@ img {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .mobile-nav-bar {
+    transition: none;
   }
 }

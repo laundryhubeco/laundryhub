@@ -71,14 +71,7 @@ export const signIn = createServerFn({ method: 'POST' })
       password: data.password,
     })
 
-    if (error) {
-      console.error('[SIGN_IN_SUPABASE_ERROR]', {
-        message: error.message,
-        code: error.code,
-        status: error.status,
-      })
-    }
-
+    throwIfError(error, 'Email atau password salah')
 
     const {
       data: { user },

@@ -3,7 +3,21 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, CreditCard, Plus, Save, Trash2, Truck } from 'lucide-react'
+import {
+  CheckCircle2,
+  CircleAlert,
+  CircleCheck,
+  CreditCard,
+  FlaskConical,
+  Lock,
+  Plus,
+  ReceiptText,
+  RefreshCw,
+  Save,
+  Trash2,
+  TriangleAlert,
+  Truck,
+} from 'lucide-react'
 
 import {
   getOrder,
@@ -22,9 +36,18 @@ import {
   PAYMENT_METHOD_LABELS,
 } from '@/lib/constants'
 import { formatDateTime, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/format'
-import { formatRupiah, roundMoney } from '@/lib/money'
+import { formatRupiah } from '@/lib/money'
+import { stateChange } from '@/lib/motion'
+import {
+  addOrderItem,
+  calculateOrderItemsTotal,
+  formatQuantity,
+  orderItemLineTotal,
+  validateOrderItems,
+} from '@/lib/order-items'
 import { useToast } from '@/lib/toast-context'
 import { errorMessage } from '@/lib/error-message'
+import { ServicePrice, ServiceUnitTile } from '@/components/service-ui'
 import {
   Badge,
   Button,
@@ -138,7 +161,7 @@ export function OrderDetail({ orderId }) {
       </Card>
 
       <Card className="mb-6 p-4 sm:p-5">
-        <SectionTitle action={<Badge tone="neutral">Eksperimental</Badge>}>
+        <SectionTitle action={<Badge tone="neutral" icon={FlaskConical}>Eksperimental</Badge>}>
           Risiko keterlambatan (Model 3)
         </SectionTitle>
 
@@ -149,27 +172,32 @@ export function OrderDetail({ orderId }) {
             Prediksi belum tersedia. {errorMessage(lateRiskQuery.error)}
           </p>
         ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="text-3xl font-bold text-ink">
-                {lateRiskQuery.data.late_probability_percent.toFixed(2)}%
-              </p>
-              <Badge tone="neutral">
-                Risiko {(
-                  {
-                    high: 'tinggi',
-                    medium: 'sedang',
-                    low: 'rendah',
-                  }[lateRiskQuery.data.risk_tier] ??
-                  lateRiskQuery.data.risk_tier
-                )}
-              </Badge>
-            </div>
-            <p className="mt-2 text-sm text-muted">
-              Estimasi probabilitas pesanan selesai melewati waktu estimasi.
-              Bukan kepastian keterlambatan.
-            </p>
-          </>
+          (() => {
+            const risk =
+              {
+                high: { label: 'Risiko tinggi', tone: 'danger', icon: TriangleAlert },
+                medium: { label: 'Risiko sedang', tone: 'warning', icon: CircleAlert },
+                low: { label: 'Risiko rendah', tone: 'success', icon: CircleCheck },
+              }[lateRiskQuery.data.risk_tier] ?? {
+                label: `Risiko ${lateRiskQuery.data.risk_tier}`,
+                tone: 'neutral',
+                icon: CircleAlert,
+              }
+            return (
+              <>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-3xl font-bold text-ink">
+                    {lateRiskQuery.data.late_probability_percent.toFixed(2)}%
+                  </p>
+                  <Badge tone={risk.tone} icon={risk.icon}>{risk.label}</Badge>
+                </div>
+                <p className="mt-2 text-sm text-muted">
+                  Estimasi probabilitas pesanan selesai melewati waktu estimasi.
+                  Bukan kepastian keterlambatan.
+                </p>
+              </>
+            )
+          })()
         )}
 
         <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
@@ -198,7 +226,7 @@ export function OrderDetail({ orderId }) {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2 }}
+                transition={stateChange}
               >
                 {tab === 'detail' ? (
                   <StaffDetailTab
@@ -249,14 +277,17 @@ function ReadOnlyDetail({ order, showStaffInfo = false }) {
         <p className="mb-2 font-bold text-ink">Layanan</p>
         <ul className="divide-y divide-line">
           {order.items.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 py-2">
-              <div>
-                <p className="font-semibold text-ink">{item.serviceName}</p>
-                <p className="text-sm text-muted">
-                  {item.quantity} {item.unit} × {formatRupiah(item.unitPrice)}
-                </p>
+            <li key={item.id} className="flex items-start justify-between gap-3 py-2.5">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <ServiceUnitTile unit={item.unit} size="sm" />
+                <div className="min-w-0">
+                  <p className="break-words font-semibold text-ink">{item.serviceName}</p>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {item.quantity} {item.unit} × {formatRupiah(item.unitPrice)}
+                  </p>
+                </div>
               </div>
-              <p className="font-bold text-ink">{formatRupiah(item.lineTotal)}</p>
+              <p className="shrink-0 font-bold tabular-nums text-ink">{formatRupiah(item.lineTotal)}</p>
             </li>
           ))}
         </ul>
@@ -298,7 +329,12 @@ function StaffDetailTab({ order, refresh }) {
     queryFn: () => listCustomers(),
     enabled: order.status !== 'completed',
   })
-  const { data: services } = useQuery({
+  const {
+    data: services,
+    isLoading: servicesLoading,
+    isError: servicesError,
+    refetch: refetchServices,
+  } = useQuery({
     queryKey: ['services'],
     queryFn: () => listServices(),
     enabled: order.status !== 'completed',
@@ -312,25 +348,29 @@ function StaffDetailTab({ order, refresh }) {
       serviceId: item.serviceId,
       serviceName: item.serviceName,
       unit: item.unit,
-      quantity: item.quantity,
+      quantity: String(item.quantity),
       unitPrice: item.unitPrice,
     })),
   }))
+  const [itemErrors, setItemErrors] = useState({})
+  const [itemsError, setItemsError] = useState('')
   const [newServiceId, setNewServiceId] = useState('')
   const [newQuantity, setNewQuantity] = useState('')
+  const [newItemErrors, setNewItemErrors] = useState({ service: '', quantity: '' })
 
   const updateMutation = useMutation({
     mutationFn: (payload) => updateOrderDetails({ data: payload }),
     onSuccess: () => {
       refresh()
       queryClient.invalidateQueries({ queryKey: ['customers'] })
-      toast.success('Detail pesanan disimpan')
+      toast.success('Detail pesanan diperbarui.')
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
 
   const locked = order.status === 'completed'
   const paymentsLocked = order.paymentSummary.paidAmount > 0
+  const itemsEditable = !locked && !paymentsLocked
 
   const customerOptions = (() => {
     const base = (customers ?? []).map((customer) => ({
@@ -346,86 +386,121 @@ function StaffDetailTab({ order, refresh }) {
     return base
   })()
 
-  const addItem = () => {
-    const service = services?.find((item) => item.id === newServiceId)
-    const quantity = Number(newQuantity)
-    if (!service || !Number.isFinite(quantity) || quantity <= 0) {
-      toast.error('Pilih layanan dan masukkan jumlah yang benar')
-      return
-    }
-    if (quantity > 100000) {
-      toast.error('Jumlah layanan maksimal 100.000')
-      return
-    }
-    setForm((current) => {
-      const existingIndex = current.items.findIndex((item) => item.serviceId === service.id)
-      if (existingIndex === -1) {
-        return {
-          ...current,
-          items: [
-            ...current.items,
-            {
-              serviceId: service.id,
-              serviceName: service.name,
-              unit: service.unit,
-              quantity: roundMoney(quantity),
-              unitPrice: service.price,
-            },
-          ],
-        }
-      }
-      return {
-        ...current,
-        items: current.items.map((item, index) =>
-          index === existingIndex
-            ? { ...item, quantity: roundMoney(item.quantity + quantity) }
-            : item,
-        ),
-      }
+  const selectedNewService = (services ?? []).find((item) => item.id === newServiceId) ?? null
+
+  const clearItemError = (serviceId) => {
+    setItemErrors((current) => {
+      if (!(serviceId in current)) return current
+      const next = { ...current }
+      delete next[serviceId]
+      return next
     })
+  }
+
+  const addItem = () => {
+    const service = (services ?? []).find((item) => item.id === newServiceId)
+    if (!service) {
+      setNewItemErrors({ service: 'Pilih layanan terlebih dahulu.', quantity: '' })
+      document.getElementById('new-order-service')?.focus()
+      return
+    }
+
+    const result = addOrderItem(form.items, {
+      serviceId: service.id,
+      serviceName: service.name,
+      unit: service.unit,
+      unitPrice: service.price,
+      quantity: newQuantity,
+    })
+    if (!result.ok) {
+      if (result.field === 'service') {
+        setNewItemErrors({ service: result.error, quantity: '' })
+        document.getElementById('new-order-service')?.focus()
+      } else if (result.field === 'quantity') {
+        setNewItemErrors({ service: '', quantity: result.error })
+        document.getElementById('new-order-quantity')?.focus()
+      } else {
+        setItemsError(result.error)
+      }
+      return
+    }
+
+    setForm((current) => ({
+      ...current,
+      items: result.items.map((item) => ({
+        ...item,
+        quantity: String(item.quantity),
+      })),
+    }))
+    clearItemError(service.id)
+    setItemsError('')
     setNewServiceId('')
     setNewQuantity('')
+    setNewItemErrors({ service: '', quantity: '' })
   }
 
   const changeQuantity = (index, value) => {
+    const serviceId = form.items[index]?.serviceId
     setForm((current) => ({
       ...current,
       items: current.items.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, quantity: Number(value) } : item,
+        itemIndex === index ? { ...item, quantity: value } : item,
       ),
     }))
+    if (serviceId) clearItemError(serviceId)
+    setItemsError('')
   }
 
   const removeItem = (index) => {
+    const removed = form.items[index]
+    const remaining = form.items.filter((_, itemIndex) => itemIndex !== index)
     setForm((current) => ({
       ...current,
       items: current.items.filter((_, itemIndex) => itemIndex !== index),
     }))
+    if (removed) clearItemError(removed.serviceId)
+    setItemsError(
+      remaining.length === 0
+        ? 'Pesanan harus memiliki minimal satu layanan.'
+        : '',
+    )
   }
 
-  const total = roundMoney(
-    form.items.reduce(
-      (sum, item) => sum + roundMoney(Number(item.quantity || 0) * Number(item.unitPrice || 0)),
-      0,
-    ),
-  )
+  const total = calculateOrderItemsTotal(form.items)
 
   const save = () => {
-    if (form.items.length === 0) {
-      toast.error('Pesanan harus memiliki minimal satu layanan')
+    if (updateMutation.isPending) return
+
+    const validation = validateOrderItems(form.items)
+    if (!validation.valid) {
+      const nextItemErrors = {}
+      form.items.forEach((item, index) => {
+        if (validation.itemErrors[index]) {
+          nextItemErrors[item.serviceId] = validation.itemErrors[index]
+        }
+      })
+      setItemErrors(nextItemErrors)
+      setItemsError(validation.error)
+
+      const firstInvalidIndex = validation.itemErrors.findIndex(Boolean)
+      if (firstInvalidIndex !== -1) {
+        document
+          .getElementById(`order-item-quantity-${form.items[firstInvalidIndex].serviceId}`)
+          ?.focus()
+      }
       return
     }
-    if (form.items.some((item) => !Number.isFinite(item.quantity) || item.quantity <= 0 || item.quantity > 100000)) {
-      toast.error('Jumlah setiap layanan harus antara 0,01 dan 100.000')
-      return
-    }
+
+    setItemErrors({})
+    setItemsError('')
+
     const originalItems = order.items.map((item) => ({
       serviceId: item.serviceId,
       quantity: item.quantity,
     }))
-    const currentItems = form.items.map((item) => ({
+    const currentItems = form.items.map((item, index) => ({
       serviceId: item.serviceId,
-      quantity: item.quantity,
+      quantity: validation.quantities[index],
     }))
     const itemsChanged = JSON.stringify(originalItems) !== JSON.stringify(currentItems)
 
@@ -443,17 +518,19 @@ function StaffDetailTab({ order, refresh }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <Card className="p-5 lg:col-span-2">
+    <div className="grid gap-6 xl:grid-cols-3">
+      <Card className="p-5 xl:col-span-2">
         <SectionTitle>Informasi pesanan</SectionTitle>
         {locked ? (
-          <p className="mb-4 rounded-lg bg-success-container p-3 text-sm font-semibold text-success-on-container">
+          <p className="mb-4 flex items-start gap-2 rounded-lg bg-success-container p-3 text-sm font-semibold text-success-on-container">
+            <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             Pesanan sudah selesai. Detail tidak dapat diubah.
           </p>
         ) : null}
         {paymentsLocked && !locked ? (
-          <p className="mb-4 rounded-lg bg-warning-container p-3 text-sm font-semibold text-warning-on-container">
-            Pembayaran sudah tercatat. Layanan dan total pesanan tidak dapat diubah agar nominal pembayaran tetap konsisten.
+          <p className="mb-4 flex items-start gap-2 rounded-lg bg-warning-container p-3 text-sm font-semibold text-warning-on-container">
+            <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            Pembayaran sudah tercatat. Layanan dan total pesanan dikunci agar nominal pembayaran tetap konsisten. Pelanggan, estimasi selesai, dan catatan masih dapat diubah.
           </p>
         ) : null}
         <div className="space-y-4">
@@ -498,83 +575,211 @@ function StaffDetailTab({ order, refresh }) {
 
         <div className="mt-6 border-t border-line pt-5">
           <SectionTitle>Layanan</SectionTitle>
-          <div className="space-y-3">
-            {form.items.map((item, index) => (
-              <div key={`${item.serviceId}-${index}`} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-ink">{item.serviceName}</p>
-                  <p className="text-sm text-muted">
-                    {formatRupiah(item.unitPrice)} / {item.unit}
-                  </p>
-                </div>
-                <div className="sm:w-28">
-                  <Field label="Jumlah" htmlFor={`order-item-quantity-${item.serviceId}-${index}`}>
-                    <Input
-                      id={`order-item-quantity-${item.serviceId}-${index}`}
-                      type="number"
-                      min="0.01"
-                      max="100000"
-                      step="0.01"
-                      value={item.quantity}
-                      disabled={locked || paymentsLocked}
-                      onChange={(event) => changeQuantity(index, event.target.value)}
-                    />
-                  </Field>
-                </div>
-                <p className="w-28 text-right font-bold text-ink">
-                  {formatRupiah(roundMoney(item.quantity * item.unitPrice))}
-                </p>
-              {!locked && !paymentsLocked ? (
-                  <Button
-                    variant="ghost"
-                    icon={Trash2}
-                    aria-label={`Hapus ${item.serviceName}`}
-                    onClick={() => removeItem(index)}
-                  />
-                ) : null}
-              </div>
-            ))}
-          </div>
+          {!itemsEditable ? (
+            <p className="mb-3 text-sm text-muted">
+              {locked
+                ? 'Layanan terkunci karena pesanan sudah selesai.'
+                : 'Layanan dan total dikunci karena pembayaran sudah tercatat. Pelanggan, estimasi selesai, dan catatan tetap dapat diubah.'}
+            </p>
+          ) : (
+            <p className="mb-3 text-sm text-muted">
+              Ubah jumlah atau tambahkan layanan aktif. Total pesanan dihitung ulang otomatis.
+            </p>
+          )}
+          {itemsError ? (
+            <p role="alert" className="mb-3 rounded-lg border border-danger/30 bg-danger-container p-3 text-sm font-medium text-danger-on-container">
+              {itemsError}
+            </p>
+          ) : null}
+          {form.items.length === 0 ? (
+            <p className="rounded-lg border border-line bg-canvas p-4 text-center text-sm text-muted">
+              Belum ada layanan pada pesanan ini.
+            </p>
+          ) : (
+            <motion.ul layout className="space-y-3">
+              <AnimatePresence>
+                {form.items.map((item, index) => {
+                  const error = itemErrors[item.serviceId]
+                  return (
+                    <motion.li
+                      key={item.serviceId}
+                      layout
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, x: -12 }}
+                      transition={stateChange}
+                      className="rounded-lg border border-line bg-surface p-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                          <ServiceUnitTile unit={item.unit} size="sm" />
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words font-semibold text-ink">{item.serviceName}</p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
+                              <ServicePrice price={item.unitPrice} unit={item.unit} size="sm" />
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <p className="font-bold tabular-nums text-ink">
+                            {formatRupiah(orderItemLineTotal(item))}
+                          </p>
+                          {itemsEditable ? (
+                            <Button
+                              variant="ghost"
+                              icon={Trash2}
+                              aria-label={`Hapus ${item.serviceName}`}
+                              onClick={() => removeItem(index)}
+                            />
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
+                        <div className="w-36 max-w-full">
+                          <Field
+                            label="Jumlah"
+                            htmlFor={`order-item-quantity-${item.serviceId}`}
+                            error={error}
+                          >
+                            <Input
+                              id={`order-item-quantity-${item.serviceId}`}
+                              aria-label={`Jumlah ${item.serviceName}`}
+                              type="number"
+                              inputMode="decimal"
+                              min="0.01"
+                              max="100000"
+                              step="0.01"
+                              value={item.quantity}
+                              disabled={!itemsEditable}
+                              onChange={(event) => changeQuantity(index, event.target.value)}
+                            />
+                          </Field>
+                        </div>
+                        <p className="text-sm text-muted">
+                          {item.quantity === ''
+                            ? `Satuan: ${item.unit}`
+                            : `${formatQuantity(item.quantity)} ${item.unit}`}
+                        </p>
+                      </div>
+                    </motion.li>
+                  )
+                })}
+              </AnimatePresence>
+            </motion.ul>
+          )}
 
-          {!locked && !paymentsLocked ? (
-            <div className="mt-4 flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3 sm:flex-row sm:items-end">
-              <div className="flex-1">
-                <Field label="Layanan baru" htmlFor="new-order-service">
-                  <Select
-                    id="new-order-service"
-                    value={newServiceId}
-                    onChange={(event) => setNewServiceId(event.target.value)}
-                    placeholder="Pilih layanan"
-                    options={(services ?? []).map((service) => ({
-                      value: service.id,
-                      label: `${service.name} · ${formatRupiah(service.price)}/${service.unit}`,
-                    }))}
-                  />
-                </Field>
-              </div>
-              <div className="sm:w-28">
-                <Field label="Jumlah" htmlFor="new-order-quantity">
-                  <Input
-                    id="new-order-quantity"
-                    type="number"
-                    min="0.01"
-                    max="100000"
-                    step="0.01"
-                    value={newQuantity}
-                    onChange={(event) => setNewQuantity(event.target.value)}
-                    placeholder="0"
-                  />
-                </Field>
-              </div>
-              <Button variant="secondary" icon={Plus} onClick={addItem}>
-                Tambah
-              </Button>
+          {itemsEditable ? (
+            <div className="mt-4 rounded-lg border border-line bg-canvas p-3">
+              <p className="text-sm font-semibold text-ink">Tambah layanan</p>
+              <p className="mt-0.5 text-sm text-muted">
+                Pilih layanan aktif. Jika layanan sudah ada di pesanan, jumlahnya akan digabung.
+              </p>
+
+              {servicesLoading ? (
+                <p role="status" className="mt-3 text-sm text-muted">
+                  Memuat daftar layanan...
+                </p>
+              ) : servicesError ? (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3">
+                  <p role="alert" className="text-sm font-medium text-danger">
+                    Gagal memuat daftar layanan aktif.
+                  </p>
+                  <Button variant="secondary" icon={RefreshCw} onClick={() => refetchServices()}>
+                    Ulangi
+                  </Button>
+                </div>
+              ) : (services ?? []).length === 0 ? (
+                <p className="mt-3 rounded-lg border border-line bg-surface p-3 text-sm text-muted">
+                  Belum ada layanan aktif. Owner perlu menambahkan atau mengaktifkan layanan.
+                </p>
+              ) : (
+                <>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_auto] sm:items-start">
+                    <Field label="Layanan" htmlFor="new-order-service" error={newItemErrors.service}>
+                      <Select
+                        id="new-order-service"
+                        value={newServiceId}
+                        onChange={(event) => {
+                          setNewServiceId(event.target.value)
+                          setNewItemErrors((current) => ({ ...current, service: '' }))
+                          setItemsError('')
+                        }}
+                        placeholder="Pilih layanan"
+                        options={(services ?? []).map((service) => ({
+                          value: service.id,
+                          label: `${service.name} · ${formatRupiah(service.price)}/${service.unit}`,
+                        }))}
+                      />
+                    </Field>
+                    <Field label="Jumlah" htmlFor="new-order-quantity" error={newItemErrors.quantity}>
+                      <Input
+                        id="new-order-quantity"
+                        type="number"
+                        inputMode="decimal"
+                        min="0.01"
+                        max="100000"
+                        step="0.01"
+                        value={newQuantity}
+                        onChange={(event) => {
+                          setNewQuantity(event.target.value)
+                          setNewItemErrors((current) => ({ ...current, quantity: '' }))
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault()
+                            addItem()
+                          }
+                        }}
+                        placeholder="0"
+                      />
+                    </Field>
+                    <Button
+                      variant="secondary"
+                      icon={Plus}
+                      className="w-full sm:mt-[26px] sm:w-auto"
+                      onClick={addItem}
+                    >
+                      Tambah item
+                    </Button>
+                  </div>
+                  <AnimatePresence initial={false}>
+                    {selectedNewService ? (
+                      <motion.div
+                        key={selectedNewService.id}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={stateChange}
+                        className="mt-3 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-line bg-surface p-3"
+                      >
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                          <ServiceUnitTile unit={selectedNewService.unit} size="sm" />
+                          <div className="min-w-0">
+                            <p className="break-words text-sm font-semibold text-ink">
+                              {selectedNewService.name}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-sm text-muted">
+                              {selectedNewService.description || 'Belum ada keterangan layanan.'}
+                            </p>
+                          </div>
+                        </div>
+                        <ServicePrice
+                          price={selectedNewService.price}
+                          unit={selectedNewService.unit}
+                          size="sm"
+                          className="shrink-0"
+                        />
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                </>
+              )}
             </div>
           ) : null}
         </div>
       </Card>
 
-      <div className="space-y-4">
+      <div className="space-y-4 xl:sticky xl:top-24 xl:self-start">
         <Card className="p-5">
           <SectionTitle>Ringkasan</SectionTitle>
           <dl>
@@ -582,16 +787,27 @@ function StaffDetailTab({ order, refresh }) {
             <KeyValue label="Total pesanan" value={formatRupiah(total)} strong />
           </dl>
           {!locked ? (
-            <Button
-              className="mt-4"
-              fullWidth
-              icon={Save}
-              loading={updateMutation.isPending}
-              onClick={save}
-            >
-              Simpan perubahan
-            </Button>
-          ) : null}
+            <>
+              <Button
+                className="mt-4"
+                fullWidth
+                icon={Save}
+                loading={updateMutation.isPending}
+                onClick={save}
+              >
+                Simpan perubahan
+              </Button>
+              <p className="mt-2 text-sm text-muted">
+                {itemsEditable
+                  ? 'Perubahan layanan menghitung ulang total pesanan.'
+                  : 'Layanan dan total dikunci karena pembayaran sudah tercatat.'}
+              </p>
+            </>
+          ) : (
+            <p className="mt-4 rounded-lg bg-success-container p-3 text-sm text-success-on-container">
+              Pesanan selesai. Tidak ada perubahan yang dapat disimpan.
+            </p>
+          )}
         </Card>
 
         <Card className="p-5">
@@ -656,24 +872,44 @@ function PaymentTab({ order, refresh, isStaff }) {
 
   return (
     <Card className="p-5">
-      <SectionTitle
-        action={<PaymentBadge status={summary.status} />}
-      >
-        Pembayaran
-      </SectionTitle>
+      <SectionTitle>Pembayaran</SectionTitle>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg bg-canvas p-3">
-          <p className="text-sm text-muted">Total tagihan</p>
-          <p className="mt-1 text-lg font-bold text-ink">{formatRupiah(summary.totalAmount, { precise: true })}</p>
+        <div className="rounded-lg border border-line bg-canvas p-3">
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <span
+              aria-hidden="true"
+              className="grid size-7 shrink-0 place-items-center rounded-md bg-brand-container text-brand-on-container"
+            >
+              <ReceiptText className="size-4" />
+            </span>
+            Total tagihan
+          </p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-ink">{formatRupiah(summary.totalAmount, { precise: true })}</p>
         </div>
-        <div className="rounded-lg bg-canvas p-3">
-          <p className="text-sm text-muted">Sudah dibayar</p>
-          <p className="mt-1 text-lg font-bold text-success-on-container">{formatRupiah(summary.paidAmount, { precise: true })}</p>
+        <div className="rounded-lg border border-line bg-canvas p-3">
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <span
+              aria-hidden="true"
+              className="grid size-7 shrink-0 place-items-center rounded-md bg-success-container text-success-on-container"
+            >
+              <CheckCircle2 className="size-4" />
+            </span>
+            Sudah dibayar
+          </p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-success-on-container">{formatRupiah(summary.paidAmount, { precise: true })}</p>
         </div>
-        <div className="rounded-lg bg-canvas p-3">
-          <p className="text-sm text-muted">Sisa tagihan</p>
-          <p className="mt-1 text-lg font-bold text-warning-on-container">{formatRupiah(summary.remaining, { precise: true })}</p>
+        <div className="rounded-lg border border-line bg-canvas p-3">
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <span
+              aria-hidden="true"
+              className="grid size-7 shrink-0 place-items-center rounded-md bg-warning-container text-warning-on-container"
+            >
+              <CreditCard className="size-4" />
+            </span>
+            Sisa tagihan
+          </p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-warning-on-container">{formatRupiah(summary.remaining, { precise: true })}</p>
         </div>
       </div>
 
@@ -698,7 +934,9 @@ function PaymentTab({ order, refresh, isStaff }) {
                   ) : null}
                 </div>
                 {payment.referenceNo ? (
-                  <Badge tone="neutral">{payment.referenceNo}</Badge>
+                  <p className="shrink-0 text-xs text-muted">
+                    Ref. <span className="break-all font-mono font-semibold text-ink">{payment.referenceNo}</span>
+                  </p>
                 ) : null}
               </li>
             ))}

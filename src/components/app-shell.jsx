@@ -1,34 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 
 import {
   ClipboardList,
   LayoutDashboard,
-  Menu,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Shirt,
   User,
   UserCog,
   Users,
   WashingMachine,
-  X,
 } from 'lucide-react'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 
 import { useAuth } from '@/lib/auth-context'
-import {
-  backdropVariants,
-  drawerVariants,
-  pageVariants,
-  spring,
-} from '@/lib/motion'
-import { setSidebarCollapsed, useSidebarCollapsed } from '@/lib/sidebar-preference'
-import { pauseSmoothScroll, resumeSmoothScroll } from '@/lib/smooth-scroll'
+import { easeState, pageVariants } from '@/lib/motion'
+import { isNavItemActive } from '@/lib/sidebar-active'
 import { ChatbotWidget } from '@/components/chatbot-widget'
-import { Button, IconButton } from '@/components/ui'
+import { MobileBottomNav } from '@/components/mobile-bottom-nav'
 
 const ROLE_LABELS = { owner: 'Owner', employee: 'Karyawan', customer: 'Pelanggan' }
 
@@ -44,64 +34,121 @@ function getInitials(name) {
 
 const SIDE_NAV = {
   owner: [
-    { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/app/orders', label: 'Pesanan', icon: ClipboardList },
-    { to: '/app/services', label: 'Layanan', icon: Shirt },
-    { to: '/app/staff', label: 'Karyawan', icon: UserCog },
-    { to: '/app/profile', label: 'Profil', icon: User },
+    {
+      label: 'Operasional',
+      items: [
+        { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
+        { to: '/app/orders', label: 'Pesanan', icon: ClipboardList },
+        { to: '/app/services', label: 'Layanan', icon: Shirt },
+        { to: '/app/staff', label: 'Karyawan', icon: UserCog },
+      ],
+    },
+    {
+      label: 'Akun',
+      items: [{ to: '/app/profile', label: 'Profil', icon: User }],
+    },
   ],
   employee: [
-    { to: '/app', label: 'Beranda', icon: LayoutDashboard, end: true },
-    { to: '/app/orders', label: 'Pesanan', icon: ClipboardList },
-    { to: '/app/orders/new', label: 'Buat pesanan', icon: Plus },
-    { to: '/app/customers', label: 'Pelanggan', icon: Users },
-    { to: '/app/profile', label: 'Profil', icon: User },
+    {
+      label: 'Operasional',
+      items: [
+        { to: '/app', label: 'Beranda', icon: LayoutDashboard, end: true },
+        { to: '/app/orders', label: 'Pesanan', icon: ClipboardList },
+        { to: '/app/orders/new', label: 'Buat pesanan', shortLabel: 'Buat', icon: Plus },
+        { to: '/app/customers', label: 'Pelanggan', icon: Users },
+      ],
+    },
+    {
+      label: 'Akun',
+      items: [{ to: '/app/profile', label: 'Profil', icon: User }],
+    },
   ],
   customer: [
-    { to: '/app', label: 'Beranda', icon: LayoutDashboard, end: true },
-    { to: '/app/orders', label: 'Pesanan saya', icon: ClipboardList },
-    { to: '/app/profile', label: 'Profil', icon: User },
+    {
+      label: 'Aktivitas',
+      items: [
+        { to: '/app', label: 'Beranda', icon: LayoutDashboard, end: true },
+        { to: '/app/orders', label: 'Pesanan saya', shortLabel: 'Pesanan', icon: ClipboardList },
+      ],
+    },
+    {
+      label: 'Akun',
+      items: [{ to: '/app/profile', label: 'Profil', icon: User }],
+    },
   ],
-}
-
-function isActive(pathname, item) {
-  if (item.end) return pathname === item.to || pathname === `${item.to}/`
-  return pathname === item.to || pathname.startsWith(`${item.to}/`)
 }
 
 const RAIL_WIDTH = 'w-[68px]'
 
-function NavItem({ item, pathname, scope, rail = false, collapsed = false, onNavigate }) {
-  const active = isActive(pathname, item)
+function subscribeHydration() {
+  return () => {}
+}
+
+function useHydrated() {
+  return useSyncExternalStore(
+    subscribeHydration,
+    () => true,
+    () => false,
+  )
+}
+
+function visibilityClass(expanded, ready, extra = '') {
+  return [
+    'min-w-0 overflow-hidden whitespace-nowrap',
+    expanded ? 'translate-x-0 opacity-100' : '-translate-x-1.5 opacity-0',
+    ready
+      ? expanded
+        ? 'transition-[opacity,transform] duration-[240ms] delay-[140ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none motion-reduce:delay-0'
+        : 'transition-[opacity,transform] duration-[100ms] delay-0 ease-out motion-reduce:transition-none'
+      : '',
+    extra,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+function NavItem({ item, pathname, scope, expanded = true, ready = true }) {
+  const active = isNavItemActive(pathname, item)
   const Icon = item.icon
   const reduceMotion = useReducedMotion()
-  // Kolom ikon selebar rel membuat ikon tidak bergeser saat sidebar menyempit.
-  const iconColumn = rail ? RAIL_WIDTH : 'w-11'
+
+  const marker = active ? (
+    <motion.span
+      aria-hidden="true"
+      className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-brand"
+      initial={reduceMotion ? { opacity: 1 } : { opacity: 0, scaleY: 0.55 }}
+      animate={{ opacity: 1, scaleY: 1 }}
+      transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: easeState }}
+    />
+  ) : null
+
+  const iconTile = (
+    <span
+      className={`grid size-8 place-items-center rounded-lg transition-[background-color,color] duration-150 ease-out ${
+        active
+          ? 'bg-brand text-white'
+          : 'group-hover:bg-brand-accent-container group-hover:text-brand-accent-on-container'
+      }`}
+    >
+      <Icon aria-hidden="true" className="size-[18px]" />
+    </span>
+  )
 
   return (
     <Link
       to={item.to}
+      activeOptions={{ exact: true }}
       aria-current={active ? 'page' : undefined}
-      onClick={onNavigate}
-      title={collapsed ? item.label : undefined}
-      className={`relative flex h-11 items-center rounded-r-lg text-sm transition-colors ${
+      data-nav-scope={scope}
+      className={`group relative flex h-11 items-center overflow-hidden rounded-r-xl text-sm transition-[background-color,color] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand ${
         active
           ? 'bg-brand-container font-bold text-brand-on-container'
-          : 'font-semibold text-muted hover:bg-canvas hover:text-ink'
+          : 'font-semibold text-muted hover:bg-canvas hover:text-ink active:bg-surface-subtle'
       }`}
     >
-      {active ? (
-        <motion.span
-          layoutId={`sidebar-active-marker-${scope}`}
-          aria-hidden="true"
-          className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-brand"
-          transition={reduceMotion ? { duration: 0 } : spring}
-        />
-      ) : null}
-      <span className={`grid shrink-0 place-items-center ${iconColumn}`}>
-        <Icon aria-hidden="true" className={`size-5 ${active ? 'text-brand' : ''}`} />
-      </span>
-      <span className={`min-w-0 flex-1 truncate ${collapsed ? '' : 'pr-3'}`}>{item.label}</span>
+      {marker}
+      <span className="grid w-[68px] shrink-0 place-items-center">{iconTile}</span>
+      <span className={`flex-1 pr-3 ${visibilityClass(expanded, ready)}`}>{item.label}</span>
     </Link>
   )
 }
@@ -110,73 +157,63 @@ export function AppShell({ children }) {
   const { profile, logout } = useAuth()
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const menuButtonRef = useRef(null)
-  const drawerRef = useRef(null)
+  const sidebarRef = useRef(null)
   const role = profile?.role ?? 'customer'
-  const sideItems = SIDE_NAV[role] ?? SIDE_NAV.customer
+  const navGroups = SIDE_NAV[role] ?? SIDE_NAV.customer
+  const mobileItems = navGroups.flatMap((group) => group.items)
   const [lastPathname, setLastPathname] = useState(pathname)
-  const collapsed = useSidebarCollapsed()
+  const ready = useHydrated()
+  const [hoverOpen, setHoverOpen] = useState(false)
+  const [focusOpen, setFocusOpen] = useState(false)
+  const suppressHoverRef = useRef(false)
+  const suppressFocusRef = useRef(false)
 
-  // Tutup drawer saat navigasi selesai tanpa memicu render berantai di effect.
+  // Tutup overlay saat navigasi selesai tanpa memicu render berantai di effect.
   if (lastPathname !== pathname) {
     setLastPathname(pathname)
-    setMobileMenuOpen(false)
+    setHoverOpen(false)
+    setFocusOpen(false)
   }
 
-  useEffect(() => {
-    if (!mobileMenuOpen) return undefined
+  function handleSidebarPointerEnter(event) {
+    if (event.pointerType && event.pointerType !== 'mouse') return
+    if (suppressHoverRef.current) return
+    setHoverOpen(true)
+  }
 
-    const trigger = menuButtonRef.current
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    pauseSmoothScroll()
+  function handleSidebarPointerLeave(event) {
+    if (event.pointerType && event.pointerType !== 'mouse') return
+    suppressHoverRef.current = false
+    setHoverOpen(false)
+  }
 
-    const getFocusable = () =>
-      Array.from(
-        drawerRef.current?.querySelectorAll(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ) ?? [],
-      )
-    const firstFocusable = getFocusable()[0]
-    firstFocusable?.focus()
+  function handleSidebarFocusCapture() {
+    if (suppressFocusRef.current) return
+    setFocusOpen(true)
+  }
 
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setMobileMenuOpen(false)
-        return
-      }
-      if (event.key !== 'Tab') return
+  function handleSidebarBlurCapture(event) {
+    if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget)) return
+    suppressFocusRef.current = false
+    setFocusOpen(false)
+  }
 
-      const focusable = getFocusable()
-      if (focusable.length === 0) return
-
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown)
-      document.body.style.overflow = previousOverflow
-      resumeSmoothScroll()
-      trigger?.focus()
-    }
-  }, [mobileMenuOpen])
+  function handleSidebarKeyDown(event) {
+    if (event.key !== 'Escape' || !(hoverOpen || focusOpen)) return
+    suppressHoverRef.current = true
+    suppressFocusRef.current = true
+    setHoverOpen(false)
+    setFocusOpen(false)
+  }
 
   const handleLogout = async () => {
-    setMobileMenuOpen(false)
+    setHoverOpen(false)
+    setFocusOpen(false)
     await logout()
     navigate({ to: '/login', replace: true })
   }
+
+  const expanded = hoverOpen || focusOpen
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -187,123 +224,127 @@ export function AppShell({ children }) {
         Lewati ke konten utama
       </a>
 
-      {/* Sidebar desktop: menempel di viewport dan bisa menyempit jadi rel ikon. */}
+      {/* Sidebar desktop: selalu rail, hover/fokus membuka overlay tanpa menggeser konten. */}
       <aside
         id="app-sidebar"
+        ref={sidebarRef}
+        data-open={expanded ? 'true' : 'false'}
+        data-overlay={expanded ? 'true' : 'false'}
         data-lenis-prevent
-        className={`fixed inset-y-0 left-0 z-40 hidden flex-col overflow-y-auto overflow-x-hidden border-r border-line bg-surface transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none lg:flex ${
-          collapsed ? RAIL_WIDTH : 'w-64'
-        }`}
+        onPointerEnter={handleSidebarPointerEnter}
+        onPointerLeave={handleSidebarPointerLeave}
+        onFocusCapture={handleSidebarFocusCapture}
+        onBlurCapture={handleSidebarBlurCapture}
+        onKeyDown={handleSidebarKeyDown}
+        className={`fixed inset-y-0 left-0 z-40 hidden flex-col overflow-y-auto overflow-x-hidden border-r border-line bg-surface lg:flex ${
+          ready
+            ? expanded
+              ? 'transition-[width,box-shadow] duration-[380ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none'
+              : 'transition-[width,box-shadow] duration-[300ms] delay-[100ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none motion-reduce:delay-0'
+            : ''
+        } ${expanded ? 'w-52 shadow-overlay' : RAIL_WIDTH}`}
       >
-        <Link to="/app" className="flex h-16 shrink-0 items-center border-b border-line">
-          <span className={`grid shrink-0 place-items-center ${RAIL_WIDTH}`}>
-            <span className="grid size-9 place-items-center rounded-lg bg-brand text-white">
+        <Link
+          to="/app"
+          className="flex h-16 shrink-0 items-center border-b border-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+        >
+          <span className="grid w-[68px] shrink-0 place-items-center">
+            <span className="grid size-9 place-items-center rounded-xl bg-brand text-white">
               <WashingMachine aria-hidden="true" className="size-5" />
             </span>
           </span>
-          <span className={`min-w-0 flex-1 truncate text-lg font-bold leading-tight text-ink ${collapsed ? '' : 'pr-3'}`}>
-            LaundryHub
+          <span className={`flex min-w-0 flex-1 flex-col ${visibilityClass(expanded, ready)}`}>
+            <span className="truncate text-base font-bold leading-tight text-ink">
+              LaundryHub
+            </span>
+            <span className="truncate text-[11px] font-semibold leading-tight text-brand-accent-on-container">
+              Klinik Laundry
+            </span>
           </span>
         </Link>
 
-        <div className="flex h-16 shrink-0 items-center border-b border-line">
-          <span className={`grid shrink-0 place-items-center ${RAIL_WIDTH}`}>
-            <span
-              title={collapsed ? `${profile?.full_name ?? ''} - ${ROLE_LABELS[role] ?? role}` : undefined}
-              className="grid size-9 place-items-center rounded-full bg-brand-container text-sm font-bold text-brand-on-container"
-            >
-              {getInitials(profile?.full_name)}
-            </span>
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className={`block truncate text-sm font-bold text-ink ${collapsed ? '' : 'pr-3'}`}>
-              {profile?.full_name}
-            </span>
-            <span className={`block truncate text-xs text-muted ${collapsed ? '' : 'pr-3'}`}>
-              {ROLE_LABELS[role] ?? role}
-            </span>
-          </span>
-        </div>
-
-        <nav aria-label="Navigasi utama" className="flex-1 space-y-1 py-3">
-          {sideItems.map((item) => (
-            <NavItem
-              key={item.to}
-              item={item}
-              pathname={pathname}
-              scope="desktop"
-              rail
-              collapsed={collapsed}
-            />
+        <nav aria-label="Navigasi utama" className="flex-1 py-1">
+          {navGroups.map((group, groupIndex) => (
+            <div key={group.label} className="mb-1">
+              <p
+                aria-hidden={expanded ? undefined : 'true'}
+                className={`px-4 pb-1 pt-3 text-[11px] font-semibold leading-4 text-brand-accent-on-container ${visibilityClass(expanded, ready)}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="mr-1.5 inline-block size-1.5 rounded-full bg-brand-accent align-middle"
+                />
+                {group.label}
+              </p>
+              <div className="space-y-1">
+                {group.items.map((item) => (
+                  <NavItem
+                    key={item.to}
+                    item={item}
+                    pathname={pathname}
+                    scope={`desktop-${groupIndex}`}
+                    expanded={expanded}
+                    ready={ready}
+                  />
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-line py-1">
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsed(!collapsed)}
-            aria-expanded={!collapsed}
-            aria-controls="app-sidebar"
-            title={collapsed ? 'Tampilkan menu' : undefined}
-            className="flex h-11 w-full items-center text-sm font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink"
-          >
-            <span className={`grid shrink-0 place-items-center ${RAIL_WIDTH}`}>
-              {collapsed ? (
-                <PanelLeftOpen aria-hidden="true" className="size-5" />
-              ) : (
-                <PanelLeftClose aria-hidden="true" className="size-5" />
-              )}
+        <div className="mt-auto shrink-0 border-t border-line p-2">
+          <div className="mb-1 flex items-center overflow-hidden rounded-xl bg-brand-accent-container/55 p-2 ring-1 ring-inset ring-brand-accent/20">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-brand-accent/25 bg-surface text-sm font-bold text-brand-accent-on-container">
+              {getInitials(profile?.full_name)}
             </span>
-            <span className={`min-w-0 flex-1 truncate text-left ${collapsed ? '' : 'pr-3'}`}>
-              {collapsed ? 'Tampilkan menu' : 'Sembunyikan menu'}
+            <span className={`ml-3 min-w-0 flex-1 ${visibilityClass(expanded, ready)}`}>
+              <span className="block truncate text-sm font-bold leading-tight text-ink">
+                {profile?.full_name}
+              </span>
+              <span className="block truncate text-xs font-medium leading-tight text-brand-accent-on-container">
+                {ROLE_LABELS[role] ?? role}
+              </span>
             </span>
-          </button>
+          </div>
           <button
             type="button"
             onClick={handleLogout}
-            title={collapsed ? 'Keluar' : undefined}
-            className="flex h-11 w-full items-center text-sm font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink"
+            className="group flex h-11 w-full items-center rounded-xl text-sm font-semibold text-muted transition-[background-color,color] duration-150 ease-out hover:bg-danger-container/60 hover:text-danger-on-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-danger"
           >
-            <span className={`grid shrink-0 place-items-center ${RAIL_WIDTH}`}>
-              <LogOut aria-hidden="true" className="size-5" />
+            <span className="grid w-[52px] shrink-0 place-items-center">
+              <span className="grid size-8 place-items-center rounded-lg transition-[background-color,color] duration-150 ease-out group-hover:bg-danger-container group-hover:text-danger">
+                <LogOut aria-hidden="true" className="size-[18px]" />
+              </span>
             </span>
-            <span className={`min-w-0 flex-1 truncate text-left ${collapsed ? '' : 'pr-3'}`}>Keluar</span>
+            <span className={`flex-1 pr-2 text-left ${visibilityClass(expanded, ready)}`}>Keluar</span>
           </button>
         </div>
       </aside>
 
-      {/* Mobile and tablet top bar */}
-      <div
-        className={`flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none ${
-          collapsed ? 'lg:pl-[68px]' : 'lg:pl-64'
-        }`}
-      >
+      {/* Mobile and tablet: header ringkas tanpa hamburger, navigasi pindah ke bottom nav. */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col lg:pl-[68px]">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:px-6 lg:hidden">
           <Link to="/app" className="flex min-w-0 items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-lg bg-brand text-white">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-white">
               <WashingMachine aria-hidden="true" className="size-5" />
             </span>
             <span className="truncate text-base font-bold text-ink">LaundryHub</span>
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden text-xs text-muted sm:inline">{ROLE_LABELS[role] ?? role}</span>
-            <span className="grid size-9 place-items-center rounded-full bg-brand-container text-xs font-bold text-brand-on-container">
+            <span
+              aria-hidden="true"
+              className="grid size-9 place-items-center rounded-lg border border-brand-accent/25 bg-brand-accent-container text-xs font-bold text-brand-accent-on-container"
+            >
               {getInitials(profile?.full_name)}
             </span>
-            <Button
-              ref={menuButtonRef}
-              variant="secondary"
-              icon={mobileMenuOpen ? X : Menu}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-navigation"
-              onClick={() => setMobileMenuOpen((open) => !open)}
-            >
-              Menu
-            </Button>
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-5 sm:px-6 sm:pt-8">
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[var(--mobile-nav-clearance)] pt-5 sm:px-6 sm:pt-8 lg:pb-10"
+        >
           <motion.div
             key={pathname}
             variants={pageVariants}
@@ -315,78 +356,11 @@ export function AppShell({ children }) {
         </main>
       </div>
 
-      <AnimatePresence>
-        {mobileMenuOpen ? (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Tutup menu"
-              variants={backdropVariants}
-              initial="hidden"
-              animate="show"
-              exit="exit"
-              className="fixed inset-0 z-40 bg-ink/40 backdrop-blur-[2px] lg:hidden"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <motion.aside
-              ref={drawerRef}
-              id="mobile-navigation"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Navigasi utama"
-              variants={drawerVariants}
-              initial="hidden"
-              animate="show"
-              exit="exit"
-              className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,calc(100vw-3rem))] flex-col border-r border-line bg-surface p-4 shadow-overlay lg:hidden"
-            >
-              <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-ink">{profile?.full_name}</p>
-                  <p className="text-sm text-muted">{ROLE_LABELS[role] ?? role}</p>
-                </div>
-                <IconButton label="Tutup menu" icon={X} onClick={() => setMobileMenuOpen(false)} />
-              </div>
-              <nav data-lenis-prevent className="mt-4 flex-1 space-y-1 overflow-y-auto" aria-label="Navigasi halaman">
-                {sideItems.map((item) => (
-                  <NavItem
-                    key={item.to}
-                    item={item}
-                    pathname={pathname}
-                    scope="mobile"
-                    onNavigate={() => setMobileMenuOpen(false)}
-                  />
-                ))}
-              </nav>
-              <Button variant="secondary" fullWidth icon={LogOut} onClick={handleLogout}>
-                Keluar
-              </Button>
-            </motion.aside>
-          </>
-        ) : null}
-      </AnimatePresence>
+      <MobileBottomNav items={mobileItems} pathname={pathname} />
 
       {role === 'customer' || role === 'employee' ? (
         <ChatbotWidget role={role} />
       ) : null}
     </div>
-  )
-}
-
-export function SignOutButton({ className }) {
-  const { logout } = useAuth()
-  const navigate = useNavigate()
-  return (
-    <Button
-      className={className}
-      variant="secondary"
-      icon={LogOut}
-      onClick={async () => {
-        await logout()
-        navigate({ to: '/login', replace: true })
-      }}
-    >
-      Keluar
-    </Button>
   )
 }

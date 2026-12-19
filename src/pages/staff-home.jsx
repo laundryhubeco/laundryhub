@@ -1,13 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { motion } from 'framer-motion'
 import { ClipboardList, PackageCheck, Plus, Truck } from 'lucide-react'
 
 import { getStaffHomeSummary } from '@/lib/api'
 import { useAuth } from '@/lib/auth-context'
 import { formatDateTime } from '@/lib/format'
 import { formatRupiah } from '@/lib/money'
-import { cardVariant, rowVariant, stagger } from '@/lib/motion'
 import {
   ButtonLink,
   Card,
@@ -83,19 +81,9 @@ export function StaffHome() {
                 }
               />
             ) : (
-              <motion.div
-                variants={stagger(0.05)}
-                initial="hidden"
-                animate="show"
-                className="space-y-3"
-              >
+              <div className="space-y-3">
                 {orders.map((order) => (
-                  <motion.div
-                    key={order.id}
-                    variants={rowVariant}
-                    whileHover={{ y: -2 }}
-                    transition={{ duration: 0.18 }}
-                  >
+                  <div key={order.id}>
                     <Link
                       to="/app/orders/$orderId"
                       params={{ orderId: order.id }}
@@ -116,9 +104,9 @@ export function StaffHome() {
                         </p>
                       </Card>
                     </Link>
-                  </motion.div>
+                  </div>
                 ))}
-              </motion.div>
+              </div>
             )}
           </section>
         </>
@@ -153,23 +141,16 @@ function CountsSection({ counts }) {
   }
 
   return (
-    <motion.section
-      variants={stagger(0.07)}
-      initial="hidden"
-      animate="show"
-      className="mb-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3"
-    >
-      <motion.div variants={cardVariant}><StatCard label="Total pesanan" value={counts.total} icon={ClipboardList} /></motion.div>
-      <motion.div variants={cardVariant}>
-        <StatCard
-          label="Sedang diproses"
-          value={counts.inProgress}
-          icon={Truck}
-          tone="warning"
-        />
-      </motion.div>
-      <motion.div variants={cardVariant}><StatCard label="Selesai" value={counts.completed} icon={PackageCheck} tone="success" /></motion.div>
-    </motion.section>
+    <section className="mb-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+      <StatCard label="Total pesanan" value={counts.total} icon={ClipboardList} />
+      <StatCard
+        label="Sedang diproses"
+        value={counts.inProgress}
+        icon={Truck}
+        tone="warning"
+      />
+      <StatCard label="Selesai" value={counts.completed} icon={PackageCheck} tone="success" />
+    </section>
   )
 }
 

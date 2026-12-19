@@ -5,7 +5,7 @@ import { Check, Pause, Play } from 'lucide-react'
 
 import { StatusBadge } from '@/components/ui'
 import { ORDER_STATUS_LABELS, ORDER_STATUSES } from '@/lib/constants'
-import { easeOutExpo, spring } from '@/lib/motion'
+import { easeOutExpo, stateChange } from '@/lib/motion'
 
 const QUEUE = [
   { service: 'Cuci Lipat Kiloan', detail: '2 kg', status: 'received' },
@@ -71,7 +71,7 @@ export function LoginPreview() {
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold text-ink">Pratinjau operasional</p>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
           Contoh tampilan
         </span>
@@ -154,8 +154,8 @@ export function LoginPreview() {
                       className="flex min-h-11 w-full flex-col items-center gap-1 rounded-lg px-0.5 py-1 text-center transition-colors hover:bg-surface-subtle"
                     >
                       <motion.span
-                        animate={{ scale: active && !reduceMotion ? 1.06 : 1 }}
-                        transition={reduceMotion ? { duration: 0 } : spring}
+                        animate={{ scale: active && !reduceMotion ? 1.05 : 1 }}
+                        transition={reduceMotion ? { duration: 0 } : stateChange}
                         className={`grid size-7 place-items-center rounded-full text-[11px] font-bold ${
                           done
                             ? 'bg-success text-white'
