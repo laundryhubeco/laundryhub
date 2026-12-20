@@ -271,6 +271,85 @@ export const createEmployeeByOwner = createServerFn({ method: 'POST' })
     }
   })
 
+/** Owner menghapus akun karyawan; akun owner dan karyawan dengan riwayat transaksi ditolak. */
+export const deleteEmployeeByOwner = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: z.uuid() }))
+  .handler(async ({ data }) => {
+    const { user } = await requireRole('owner')
+
+    if (data.id === user.id) {
+      throw new ApiError('Akun owner tidak dapat dihapus.', 403)
+    }
+
+    const { getSupabaseAdminClient } = await import(
+      '../../../lib/supabase-admin.js'
+    )
+    const admin = getSupabaseAdminClient()
+
+    const { data: profile, error: profileError } = await admin
+      .from('profiles')
+      .select('id, full_name, role')
+      .eq('id', data.id)
+      .maybeSingle()
+
+    if (profileError) {
+      throw new ApiError('Gagal memeriksa akun karyawan.', 500)
+    }
+    if (!profile) {
+      throw new ApiError('Akun karyawan tidak ditemukan.', 404)
+    }
+    if (profile.role !== 'employee') {
+      throw new ApiError('Hanya akun karyawan yang dapat dihapus.', 403)
+    }
+
+    const [ordersResult, paymentsResult, historyResult] = await Promise.all([
+      admin
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .or(`employee_id.eq.${data.id},customer_id.eq.${data.id}`),
+      admin
+        .from('payments')
+        .select('id', { count: 'exact', head: true })
+        .eq('recorded_by', data.id),
+      admin
+        .from('order_status_history')
+        .select('id', { count: 'exact', head: true })
+        .eq('changed_by', data.id),
+    ])
+
+    if (ordersResult.error || paymentsResult.error || historyResult.error) {
+      throw new ApiError('Gagal memeriksa riwayat transaksi karyawan.', 500)
+    }
+
+    const hasTransactionHistory =
+      (ordersResult.count ?? 0) +
+        (paymentsResult.count ?? 0) +
+        (historyResult.count ?? 0) >
+      0
+
+    if (hasTransactionHistory) {
+      throw new ApiError(
+        'Akun karyawan tidak dapat dihapus karena sudah tercatat pada riwayat pesanan atau pembayaran.',
+        409,
+      )
+    }
+
+    const { error: deleteError } = await admin.auth.admin.deleteUser(data.id)
+    if (deleteError) {
+      const hasForeignKeyError =
+        deleteError.code === '23503' ||
+        /foreign key|violates/i.test(deleteError.message ?? '')
+      throw new ApiError(
+        hasForeignKeyError
+          ? 'Akun karyawan tidak dapat dihapus karena sudah tercatat pada riwayat transaksi.'
+          : 'Gagal menghapus akun karyawan.',
+        hasForeignKeyError ? 409 : 500,
+      )
+    }
+
+    return { id: profile.id, fullName: profile.full_name }
+  })
+
 export const signOut = createServerFn({ method: 'POST' }).handler(async () => {
   const { getSupabaseServerClient } = await import(
     '../../../lib/supabase-server.js'

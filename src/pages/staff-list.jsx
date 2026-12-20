@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, CircleCheck, CircleMinus, Mail, Phone, Plus, Search, ShieldCheck, UserRoundPlus } from 'lucide-react'
+import { Check, Copy, CircleCheck, CircleMinus, Mail, Phone, Plus, Search, ShieldCheck, Trash2, UserRoundPlus } from 'lucide-react'
 
-import { createEmployeeByOwner, listStaff } from '@/lib/api'
+import { createEmployeeByOwner, deleteEmployeeByOwner, listStaff } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import { errorMessage } from '@/lib/error-message'
 import { useToast } from '@/lib/toast-context'
@@ -28,6 +28,7 @@ export function StaffList() {
   const toast = useToast()
   const [search, setSearch] = useState('')
   const [adding, setAdding] = useState(false)
+  const [deleting, setDeleting] = useState(null)
   const [createdEmployee, setCreatedEmployee] = useState(null)
   const [copied, setCopied] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
@@ -68,6 +69,16 @@ export function StaffList() {
       setErrors({})
       setCreatedEmployee(employee)
       setCopied(false)
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (employee) => deleteEmployeeByOwner({ data: { id: employee.id } }),
+    onSuccess: (_removed, employee) => {
+      queryClient.invalidateQueries({ queryKey: ['staff'] })
+      setDeleting(null)
+      toast.success(`Akun karyawan "${employee.full_name}" dihapus.`)
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
@@ -159,6 +170,7 @@ export function StaffList() {
                 count={filteredEmployees.length}
                 people={filteredEmployees}
                 showEmpty={employees.length === 0 && !search.trim()}
+                onDelete={setDeleting}
               />
             </div>
           )}
@@ -216,6 +228,48 @@ export function StaffList() {
       </Modal>
 
       <Modal
+        open={Boolean(deleting)}
+        onClose={() => {
+          if (!deleteMutation.isPending) setDeleting(null)
+        }}
+        dismissible={!deleteMutation.isPending}
+        title="Hapus akun karyawan"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={deleteMutation.isPending}
+              onClick={() => setDeleting(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              icon={Trash2}
+              loading={deleteMutation.isPending}
+              onClick={() => {
+                if (!deleteMutation.isPending && deleting) deleteMutation.mutate(deleting)
+              }}
+            >
+              Hapus akun
+            </Button>
+          </>
+        }
+      >
+        {deleting ? (
+          <div className="space-y-3 text-sm leading-6 text-muted">
+            <p>
+              Akun karyawan <span className="font-semibold text-ink">{deleting.full_name}</span>
+              {deleting.email ? ` (${deleting.email})` : ''} akan dihapus permanen dan tidak dapat masuk lagi ke LaundryHub.
+            </p>
+            <p className="rounded-lg border border-line bg-canvas p-3">
+              Akun yang sudah tercatat pada riwayat pesanan atau pembayaran tidak dapat dihapus.
+            </p>
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal
         open={Boolean(createdEmployee)}
         onClose={() => setCreatedEmployee(null)}
         dismissible={false}
@@ -245,7 +299,7 @@ export function StaffList() {
   )
 }
 
-function StaffSection({ title, count, people, showEmpty = false }) {
+function StaffSection({ title, count, people, showEmpty = false, onDelete }) {
   if (count === 0 && !showEmpty) return null
 
   return (
@@ -270,7 +324,7 @@ function StaffSection({ title, count, people, showEmpty = false }) {
         <>
           <div className="hidden overflow-hidden rounded-xl border border-line bg-surface md:block">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[860px] text-left">
+              <table className="w-full min-w-[920px] text-left">
                 <thead className="border-b border-line bg-canvas">
                   <tr>
                     <TableHeader>Nama lengkap</TableHeader>
@@ -279,6 +333,7 @@ function StaffSection({ title, count, people, showEmpty = false }) {
                     <TableHeader>Peran</TableHeader>
                     <TableHeader>Status akun</TableHeader>
                     <TableHeader>Bergabung</TableHeader>
+                    {onDelete ? <TableHeader className="text-right">Aksi</TableHeader> : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -303,6 +358,18 @@ function StaffSection({ title, count, people, showEmpty = false }) {
                         </Badge>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-sm text-muted">{formatDate(person.created_at)}</td>
+                      {onDelete ? (
+                        <td className="px-4 py-3.5 text-right">
+                          <Button
+                            variant="dangerGhost"
+                            icon={Trash2}
+                            aria-label={`Hapus ${person.full_name}`}
+                            onClick={() => onDelete(person)}
+                          >
+                            Hapus
+                          </Button>
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -333,9 +400,21 @@ function StaffSection({ title, count, people, showEmpty = false }) {
                       {person.isActive ? 'Aktif' : 'Nonaktif'}
                     </Badge>
                   </div>
-                  <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-3 text-sm text-muted">
-                    {person.phone ? <span className="inline-flex items-center gap-1.5"><Phone aria-hidden="true" className="size-4" />{person.phone}</span> : null}
-                    <span>Bergabung {formatDate(person.created_at)}</span>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-sm text-muted">
+                    <div className="flex flex-wrap gap-x-4 gap-y-2">
+                      {person.phone ? <span className="inline-flex items-center gap-1.5"><Phone aria-hidden="true" className="size-4" />{person.phone}</span> : null}
+                      <span>Bergabung {formatDate(person.created_at)}</span>
+                    </div>
+                    {onDelete ? (
+                      <Button
+                        variant="dangerGhost"
+                        icon={Trash2}
+                        aria-label={`Hapus ${person.full_name}`}
+                        onClick={() => onDelete(person)}
+                      >
+                        Hapus
+                      </Button>
+                    ) : null}
                   </div>
                 </Card>
               </li>

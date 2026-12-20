@@ -148,6 +148,13 @@
       "when": 1797500000000,
       "tag": "0020_single_owner_and_oauth_profile",
       "breakpoints": false
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797600000000,
+      "tag": "0021_grant_owner_service_delete",
+      "breakpoints": false
     }
   ]
 }

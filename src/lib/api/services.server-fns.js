@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
-import { requireRole, requireUser, throwIfError } from '@/lib/server/authz.server'
+import { ApiError, requireRole, requireUser, throwIfError } from '@/lib/server/authz.server'
 import { SERVICE_UNITS } from '@/lib/constants'
 import { roundMoney, toNumber } from '@/lib/money'
 
@@ -120,4 +120,31 @@ export const updateService = createServerFn({ method: 'POST' })
 
     throwIfError(error, 'Gagal memperbarui layanan')
     return normalizeService(service)
+  })
+
+/** Hapus layanan permanen; layanan yang sudah dipakai transaksi harus dinonaktifkan. Owner saja. */
+export const deleteService = createServerFn({ method: 'POST' })
+  .validator(z.object({ id: z.uuid() }))
+  .handler(async ({ data }) => {
+    const { supabase } = await requireRole('owner')
+
+    const { data: service, error } = await supabase
+      .from('services')
+      .delete()
+      .eq('id', data.id)
+      .select('id, name')
+      .maybeSingle()
+
+    if (error) {
+      if (error.code === '23503') {
+        throw new ApiError(
+          'Layanan tidak dapat dihapus karena sudah dipakai pada pesanan. Nonaktifkan layanan agar tidak tersedia untuk pesanan baru.',
+          409,
+        )
+      }
+      throwIfError(error, 'Gagal menghapus layanan')
+    }
+
+    if (!service) throw new ApiError('Layanan tidak ditemukan.', 404)
+    return service
   })

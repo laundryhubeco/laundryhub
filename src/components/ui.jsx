@@ -45,6 +45,8 @@ const BUTTON_VARIANTS = {
     'border border-control bg-surface text-ink shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-brand hover:bg-brand-container/35 hover:text-brand-on-container hover:shadow-[0_2px_8px_rgba(37,99,235,0.12)] active:border-brand active:bg-brand-container/60 disabled:border-line disabled:bg-surface-subtle disabled:text-muted disabled:shadow-none',
   ghost:
     'text-brand hover:bg-brand-container/70 hover:text-brand-on-container active:bg-brand-container disabled:text-muted',
+  dangerGhost:
+    'text-danger hover:bg-danger-container hover:text-danger-on-container active:bg-danger-container disabled:text-muted',
   danger:
     'border border-danger-dark/25 bg-danger text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(15,23,42,0.18)] hover:bg-danger-dark hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_4px_12px_rgba(220,38,38,0.28)] active:bg-danger-dark active:shadow-[inset_0_1px_2px_rgba(15,23,42,0.3)] disabled:border-danger-container disabled:bg-danger-container disabled:text-danger-on-container disabled:shadow-none',
 }

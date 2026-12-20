@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Info, Pencil, Plus, Save, SearchX, Shirt, X } from 'lucide-react'
+import { Info, Pencil, Plus, Save, SearchX, Shirt, Trash2, X } from 'lucide-react'
 
-import { createService, listAllServices, updateService } from '@/lib/api'
+import { createService, deleteService, listAllServices, updateService } from '@/lib/api'
 import { SERVICE_UNITS } from '@/lib/constants'
 import { errorMessage } from '@/lib/error-message'
 import { stateChange } from '@/lib/motion'
@@ -51,6 +51,7 @@ export function ServicesPage() {
   const queryClient = useQueryClient()
   const toast = useToast()
   const [editing, setEditing] = useState(null)
+  const [deleting, setDeleting] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [search, setSearch] = useState('')
@@ -77,6 +78,16 @@ export function ServicesPage() {
     onError: (error) => toast.error(errorMessage(error)),
   })
 
+  const deleteMutation = useMutation({
+    mutationFn: (service) => deleteService({ data: { id: service.id } }),
+    onSuccess: (_removed, service) => {
+      queryClient.invalidateQueries({ queryKey: ['services'] })
+      setDeleting(null)
+      toast.success(`Layanan "${service.name}" dihapus.`)
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  })
+
   const openCreate = () => {
     setEditing({ isNew: true })
     setForm(EMPTY_FORM)
@@ -99,6 +110,11 @@ export function ServicesPage() {
     if (mutation.isPending) return
     setEditing(null)
     setErrors({})
+  }
+
+  const closeDelete = () => {
+    if (deleteMutation.isPending) return
+    setDeleting(null)
   }
 
   const submit = (event) => {
@@ -273,7 +289,7 @@ export function ServicesPage() {
                     <col />
                     <col className="w-56" />
                     <col className="w-36" />
-                    <col className="w-36" />
+                    <col className="w-52" />
                   </colgroup>
                   <thead className="border-b border-line bg-canvas">
                     <tr>
@@ -307,14 +323,24 @@ export function ServicesPage() {
                           <ServiceStatusBadge active={service.isActive} />
                         </td>
                         <td className="px-5 py-4 text-right align-top">
-                          <Button
-                            variant="ghost"
-                            icon={Pencil}
-                            aria-label={`Ubah ${service.name}`}
-                            onClick={() => openEdit(service)}
-                          >
-                            Ubah
-                          </Button>
+                          <div className="flex justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              icon={Pencil}
+                              aria-label={`Ubah ${service.name}`}
+                              onClick={() => openEdit(service)}
+                            >
+                              Ubah
+                            </Button>
+                            <Button
+                              variant="dangerGhost"
+                              icon={Trash2}
+                              aria-label={`Hapus ${service.name}`}
+                              onClick={() => setDeleting(service)}
+                            >
+                              Hapus
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -348,14 +374,24 @@ export function ServicesPage() {
                           <p className="text-xs text-muted">Tarif layanan</p>
                           <ServicePrice price={service.price} unit={service.unit} size="lg" className="mt-0.5" />
                         </div>
-                        <Button
-                          variant="secondary"
-                          icon={Pencil}
-                          aria-label={`Ubah ${service.name}`}
-                          onClick={() => openEdit(service)}
-                        >
-                          Ubah
-                        </Button>
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <Button
+                            variant="secondary"
+                            icon={Pencil}
+                            aria-label={`Ubah ${service.name}`}
+                            onClick={() => openEdit(service)}
+                          >
+                            Ubah
+                          </Button>
+                          <Button
+                            variant="dangerGhost"
+                            icon={Trash2}
+                            aria-label={`Hapus ${service.name}`}
+                            onClick={() => setDeleting(service)}
+                          >
+                            Hapus
+                          </Button>
+                        </div>
                       </div>
                     </Card>
                   </li>
@@ -495,6 +531,41 @@ export function ServicesPage() {
             </span>
           </label>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(deleting)}
+        onClose={closeDelete}
+        dismissible={!deleteMutation.isPending}
+        title="Hapus layanan"
+        footer={
+          <>
+            <Button variant="secondary" disabled={deleteMutation.isPending} onClick={closeDelete}>
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              icon={Trash2}
+              loading={deleteMutation.isPending}
+              onClick={() => {
+                if (!deleteMutation.isPending && deleting) deleteMutation.mutate(deleting)
+              }}
+            >
+              Hapus layanan
+            </Button>
+          </>
+        }
+      >
+        {deleting ? (
+          <div className="space-y-3 text-sm leading-6 text-muted">
+            <p>
+              Layanan <span className="font-semibold text-ink">{deleting.name}</span> akan dihapus permanen dan tidak lagi tersedia untuk pesanan baru.
+            </p>
+            <p className="rounded-lg border border-line bg-canvas p-3">
+              Layanan yang sudah pernah dipakai pada pesanan tidak dapat dihapus. Nonaktifkan layanan tersebut agar tidak tersedia untuk pelanggan dan pesanan baru.
+            </p>
+          </div>
+        ) : null}
       </Modal>
     </>
   )
